@@ -579,6 +579,13 @@ input[type=number],input[type=date]{font-family:var(--numfont);font-size:16px}
 .notice-box.warn{background:#fdf0e2;color:#7a4a12;box-shadow:inset 0 0 0 1.5px #eec27f}
 .set-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px dashed var(--border);font-size:14px}
 .set-row:last-child{border-bottom:none}
+.sync-email-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:13px}
+.sync-email-row .input{flex:1;min-width:180px;font-size:16px}
+.sync-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#7fb069;vertical-align:middle;margin-left:9px;box-shadow:0 0 0 2px color-mix(in srgb,#7fb069 25%,transparent)}
+.sync-dot.warn{background:#e8a13a;box-shadow:0 0 0 2px color-mix(in srgb,#e8a13a 25%,transparent)}
+.sync-dot.syncing{background:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent);animation:sync-pulse 1s ease-in-out infinite}
+@keyframes sync-pulse{50%{opacity:.35}}
+.btn:disabled{opacity:.55}
 .switch{margin-left:auto;flex:none;width:52px;height:30px;min-height:30px;border-radius:99px;background:var(--alt);
  box-shadow:inset 0 0 0 1.5px var(--border);position:relative;transition:background-color .2s var(--ease-out)}
 .switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;
@@ -1213,6 +1220,7 @@ function save(){
  try{
   localStorage.setItem(LS_KEY,persistString(S));
   if(saveDirty){saveDirty=false;hideSaveBanner();toast("保存好了 ♡")}
+  if(typeof syncNoteLocalSave==="function")syncNoteLocalSave();
   return true;
  }catch(e){
   saveDirty=true;showSaveBanner();
@@ -1423,22 +1431,13 @@ function initStorage(){
  });
 }
 /* ============ 备份导出 / 导入 ============ */
-function exportBackup(){
+/* 导出备份与云同步推送共用同一份整包数据（含图片 dataURL） */
+function buildBackupPayload(cb){
  var refs=referencedImgIds(S),ids=Object.keys(refs),images={},missing=0;
  var stateClone=JSON.parse(persistString(S));
  function done(){
-  var payload={app:"nuomi-studio",version:2,exportedAt:new Date().toISOString(),
-   state:stateClone,images:images};
-  var blob=new Blob([JSON.stringify(payload)],{type:"application/json"});
-  var a=document.createElement("a"),d=new Date();
-  function p2(n){return String(n).padStart(2,"0")}
-  a.download="nuomi-studio-backup-"+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+"-"+p2(d.getHours())+p2(d.getMinutes())+".json";
-  a.href=URL.createObjectURL(blob);
-  document.body.appendChild(a);a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
-  S.settings.lastBackupAt=Date.now();save();
-  if(view==="more")render();else renderChrome();
-  toast("备份导出好了（"+ids.length+" 张图片）"+(missing?"，有 "+missing+" 张图没找到原件":"")+"，存到文件 App 或发给自己保管 ♡");
+  cb({app:"nuomi-studio",version:2,exportedAt:new Date().toISOString(),
+   state:stateClone,images:images},missing,ids.length);
  }
  if(!ids.length){done();return}
  var left=ids.length;
@@ -1450,6 +1449,20 @@ function exportBackup(){
    else missing++;
    if(--left===0)done();
   });
+ });
+}
+function exportBackup(){
+ buildBackupPayload(function(payload,missing,imgCount){
+  var blob=new Blob([JSON.stringify(payload)],{type:"application/json"});
+  var a=document.createElement("a"),d=new Date();
+  function p2(n){return String(n).padStart(2,"0")}
+  a.download="nuomi-studio-backup-"+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+"-"+p2(d.getHours())+p2(d.getMinutes())+".json";
+  a.href=URL.createObjectURL(blob);
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
+  S.settings.lastBackupAt=Date.now();save();
+  if(view==="more")render();else renderChrome();
+  toast("备份导出好了（"+imgCount+" 张图片）"+(missing?"，有 "+missing+" 张图没找到原件":"")+"，存到文件 App 或发给自己保管 ♡");
  });
 }
 function importBackupFile(file){
@@ -1484,8 +1497,9 @@ function importBackupFile(file){
  reader.onerror=function(){toast("文件读取失败，再试一次")};
  reader.readAsText(file);
 }
-function doImport(state,images,overwrite){
- closeModal();toast("正在导入，图片多的话稍等一下…");
+function doImport(state,images,overwrite,opts){
+ opts=opts||{};
+ if(!opts.silent){closeModal();toast("正在导入，图片多的话稍等一下…")}
  var ids=Object.keys(images||{});
  function ingestImages(done){
   if(!ids.length){done();return}
@@ -1520,7 +1534,9 @@ function doImport(state,images,overwrite){
     if(!S.skin)S.skin=keepSkin;
     rehydrateImages();
     save();gcOrphanImages(true);
-    go("today");toast("覆盖导入完成，数据已经换成备份里的了 ♡");
+    if(opts.silent)render();
+    else{go("today");toast("覆盖导入完成，数据已经换成备份里的了 ♡")}
+    if(opts.after)opts.after();
     return;
    }
    var added=0;
@@ -1565,8 +1581,10 @@ function doImport(state,images,overwrite){
     S.settings.lastBackupAt=state.settings.lastBackupAt;
    rehydrateImages();
    save();
-   go("library");
-   toast("合并完成：补进来 "+added+" 条（灵感/素材新增 "+(S.items.length-beforeItems)+" 条）♡");
+   if(opts.silent)render();
+   else{go("library");
+    toast("合并完成：补进来 "+added+" 条（灵感/素材新增 "+(S.items.length-beforeItems)+" 条）♡")}
+   if(opts.after)opts.after();
   }
   if(!urls.length){apply();return}
   var left=urls.length;
@@ -1578,6 +1596,446 @@ function doImport(state,images,overwrite){
   });
  });
 }
+/* ============ 云同步（Supabase，邮箱链接登录，纯 fetch 不引 SDK） ============
+   同步数据 = 导出备份的同一份整包 JSON（含图片 dataURL），存在
+   public.sync_state 一行里，RLS 只允许本人读写自己的行。
+   策略：以 updated_at 为版本基线——只云端变了就拉取覆盖，只本地变了就推送，
+   两边都变过（或首次登录两边都有真实数据）就合并保留两边再推回，避免丢数据。
+   未登录时完全不联网，照常本地使用。anon key 是公开客户端配置。 */
+var SB_URL="https://gfoztljjoexalbrpvsar.supabase.co";
+var SB_ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmb3p0bGpqb2V4YWxicnB2c2FyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MjEzODgsImV4cCI6MjExMzM5NzM4OH0.LFECS4yswdmARnUPMiEbbU3IZRgI6fTSvlCszLPRdrs";
+var SYNC_SESSION_KEY="nuomi-studio-sync-session-v1";
+var SYNC_META_KEY="nuomi-studio-sync-meta-v1";
+var syncSession=null;
+var syncMeta={localUpdatedAt:0,syncedUpdatedAt:0,lastSyncAt:0,email:"",userId:""};
+var syncState="idle"; /* idle | syncing | error */
+var syncError="",syncBusy=false,syncQueued=false,syncDeferred=false,syncApplying=false;
+var syncTimer=null,syncLastCheck=0,syncSending=false,syncUiMsg="",syncRefreshPromise=null;
+var syncJustLoggedIn=false,syncHashError="";
+var lastPersistStr=null;
+function syncFingerprint(){
+ /* 番茄钟状态（剩余秒数等）不算数据变更，避免切后台保存时把旧数据推上云 */
+ var p=S.pomoState;S.pomoState=null;
+ var str=persistString(S);S.pomoState=p;return str;
+}
+try{lastPersistStr=syncFingerprint()}catch(e){}
+function syncLoadLocal(){
+ try{var s=localStorage.getItem(SYNC_SESSION_KEY);if(s)syncSession=JSON.parse(s)}catch(e){}
+ try{var m=localStorage.getItem(SYNC_META_KEY);
+  if(m){var o=JSON.parse(m);if(o&&typeof o==="object")syncMeta=o}}catch(e){}
+ if(!syncMeta||typeof syncMeta!=="object")syncMeta={};
+ ["localUpdatedAt","syncedUpdatedAt","lastSyncAt"].forEach(function(k){
+  if(typeof syncMeta[k]!=="number")syncMeta[k]=0});
+ if(typeof syncMeta.email!=="string")syncMeta.email="";
+ if(typeof syncMeta.userId!=="string")syncMeta.userId="";
+}
+function syncPersistSession(){
+ try{
+  if(syncSession)localStorage.setItem(SYNC_SESSION_KEY,JSON.stringify(syncSession));
+  else localStorage.removeItem(SYNC_SESSION_KEY);
+ }catch(e){}
+}
+function syncPersistMeta(){
+ try{localStorage.setItem(SYNC_META_KEY,JSON.stringify(syncMeta))}catch(e){}
+}
+function syncLoggedIn(){return !!(syncSession&&syncSession.access_token)}
+function syncDirty(){return syncMeta.localUpdatedAt>syncMeta.syncedUpdatedAt}
+/* save() 每次成功落盘后调用：内容真的变了才记修改时间并防抖推送。
+   开页面、迁移、拉取覆盖这类非用户编辑不会误报“本地更新”。 */
+function syncNoteLocalSave(){
+ var fp;
+ try{fp=syncFingerprint()}catch(e){return}
+ if(fp===lastPersistStr)return;
+ lastPersistStr=fp;
+ if(syncApplying)return;
+ syncMeta.localUpdatedAt=Math.max(Date.now(),(syncMeta.syncedUpdatedAt||0)+1);
+ syncPersistMeta();
+ paintSyncUI();
+ if(syncLoggedIn())scheduleSync();
+}
+function scheduleSync(){
+ clearTimeout(syncTimer);
+ syncTimer=setTimeout(function(){syncNow({reason:"change"})},3000);
+}
+function syncParseHash(){
+ var h=window.location.hash||"";
+ if(h.length<2)return;
+ var p;
+ try{p=new URLSearchParams(h.slice(1))}catch(e){return}
+ function clearHash(){
+  try{history.replaceState(null,"",window.location.pathname+window.location.search)}catch(e){}
+ }
+ if(p.get("access_token")){
+  syncSession={access_token:p.get("access_token"),
+   refresh_token:p.get("refresh_token")||"",
+   expires_at:Date.now()+(Number(p.get("expires_in"))||3600)*1000,
+   user_id:"",email:""};
+  syncPersistSession();
+  syncJustLoggedIn=true;
+  clearHash();
+ }else if(p.get("error")||p.get("error_description")){
+  syncHashError=p.get("error_description")||p.get("error")||"";
+  clearHash();
+ }
+}
+function syncFmtTime(ts){
+ if(!ts)return "";
+ var d=new Date(ts),now=new Date();
+ function p2(n){return String(n).padStart(2,"0")}
+ var hm=p2(d.getHours())+":"+p2(d.getMinutes());
+ if(d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()
+   &&d.getDate()===now.getDate())return "今天 "+hm;
+ return (d.getMonth()+1)+"月"+d.getDate()+"日 "+hm;
+}
+function syncStatusText(){
+ if(!syncLoggedIn())return syncUiMsg||"";
+ if(syncState==="syncing")return "同步中…";
+ if(syncState==="error")return "同步失败，稍后自动重试"+(syncError?"（"+syncError+"）":"");
+ if(syncDirty())return "有改动，马上同步…";
+ if(syncMeta.lastSyncAt)return "已同步 · 上次同步 "+syncFmtTime(syncMeta.lastSyncAt);
+ return "已登录，等待首次同步";
+}
+function syncDotClass(){
+ if(syncState==="syncing")return "syncing";
+ if(syncState==="error"||syncDirty())return "warn";
+ return "ok";
+}
+function syncDotHTML(){
+ if(!syncLoggedIn())return "";
+ return '<span id="sync-dot" class="sync-dot '+syncDotClass()
+  +'" title="云同步：'+esc(syncStatusText())+'" aria-label="云同步状态"></span>';
+}
+function paintSyncUI(){
+ var dot=$("#sync-dot");
+ if(dot){dot.className="sync-dot "+syncDotClass();dot.title="云同步："+syncStatusText()}
+ var st=$("#sync-status");if(st)st.textContent=syncStatusText()
+  ||"不用记密码：链接发到邮箱，点开就登录。";
+ var btn=$("#sync-now-btn");if(btn)btn.disabled=syncState==="syncing";
+ var send=$("#sync-send-btn");
+ if(send){send.disabled=syncSending;send.textContent=syncSending?"发送中…":"发送登录链接"}
+}
+function syncWidgetHTML(){
+ var fileWarn=window.location.protocol==="file:"
+  ?'<div class="notice-box warn">现在是本地文件打开的，登录链接跳不回来。请用网站链接打开再登录同步。</div>':"";
+ if(!syncLoggedIn()){
+  return '<div class="widget" style="margin-top:16px"><h3 class="wtitle">云同步 <span class="en">cloud sync</span></h3>'
+  +'<p class="small mut" style="margin:7px 0 0;line-height:1.75">登录后，手机和电脑上的灵感、清单、便签和图片自动同步。不登录也能照常使用，数据只存在这台设备上。</p>'
+  +'<div class="sync-email-row"><input class="input" id="sync-email" type="email" inputmode="email" autocomplete="email" placeholder="你的邮箱" value="'+esc(syncMeta.email||"")+'" aria-label="登录邮箱">'
+  +'<button class="btn" id="sync-send-btn" data-act="sync-send">发送登录链接</button></div>'
+  +'<p class="small mut" id="sync-status" style="margin:9px 0 0;line-height:1.7">'
+  +esc(syncStatusText()||"不用记密码：链接发到邮箱，点开就登录。")+'</p>'
+  +fileWarn+'</div>';
+ }
+ var email=(syncSession&&syncSession.email)||syncMeta.email||"已登录";
+ return '<div class="widget" style="margin-top:16px"><h3 class="wtitle">云同步 <span class="en">cloud sync</span></h3>'
+ +'<div class="spread" style="margin-top:10px"><span style="font-size:14px">'
+ +'<span id="sync-dot" class="sync-dot '+syncDotClass()+'" style="margin:0 8px 0 0"></span>'
+ +esc(email)+'</span>'
+ +'<span class="small mut" id="sync-status">'+esc(syncStatusText())+'</span></div>'
+ +'<p class="small mut" style="margin:9px 0 0;line-height:1.75">手机和电脑登录同一个邮箱，改动会自动同步；离线时先存本地，联网后补上。</p>'
+ +'<div class="row" style="margin-top:13px"><button class="btn" id="sync-now-btn" data-act="sync-now">立即同步</button>'
+ +'<button class="btn ghost" data-act="sync-logout">退出登录</button></div>'
+ +fileWarn+'</div>';
+}
+function syncErrMsg(res,data){
+ if(res.status===429)return "发送太频繁，稍等一会儿";
+ var m=data&&(data.msg||data.message||data.error_description||data.error);
+ return m?String(m):("HTTP "+res.status);
+}
+function sendLoginLink(){
+ if(syncSending)return;
+ if(window.location.protocol==="file:"){
+  toast("本地文件打开时登录链接跳不回来，用网站链接打开再登录");return}
+ var inp=$("#sync-email"),email=inp?inp.value.trim():"";
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+  toast("邮箱格式好像不对，再检查一下");if(inp)inp.focus();return}
+ syncMeta.email=email;syncPersistMeta();
+ syncSending=true;syncUiMsg="";paintSyncUI();
+ var host=window.location.hostname;
+ var redirect=(host==="nuomi-studio.pages.dev"||host==="nuomi-ye.github.io")
+  ?"https://"+host+window.location.pathname
+  :"https://nuomi-studio.pages.dev/";
+ fetch(SB_URL+"/auth/v1/otp?redirect_to="+encodeURIComponent(redirect),{
+  method:"POST",
+  headers:{apikey:SB_ANON,"Content-Type":"application/json"},
+  body:JSON.stringify({email:email,create_user:true})
+ }).then(function(res){
+  return res.text().then(function(t){
+   var data=null;try{data=JSON.parse(t)}catch(e){}
+   if(!res.ok)throw new Error(syncErrMsg(res,data));
+   syncUiMsg="登录链接已发送到 "+email+"，去邮箱点开就登录（没看到就瞄一眼垃圾邮件）。";
+   toast("登录链接发好了，去邮箱点开 ♡");
+  });
+ }).catch(function(e){
+  syncUiMsg="发送失败："+(e&&e.message?e.message:"网络不通")+"。稍后再试一次。";
+  toast("登录链接没发出去，稍后再试");
+ }).then(function(){syncSending=false;paintSyncUI()});
+}
+function syncAuthError(){var e=new Error("登录已过期");e.syncAuth=true;return e}
+function syncClearSession(expired){
+ syncSession=null;syncPersistSession();
+ syncState="idle";syncError="";clearTimeout(syncTimer);
+ if(expired)toast("登录过期了，重新发个链接登录吧");
+ render();
+}
+function refreshSession(){
+ if(syncRefreshPromise)return syncRefreshPromise;
+ if(!syncSession||!syncSession.refresh_token)return Promise.reject(syncAuthError());
+ syncRefreshPromise=fetch(SB_URL+"/auth/v1/token?grant_type=refresh_token",{
+  method:"POST",
+  headers:{apikey:SB_ANON,"Content-Type":"application/json"},
+  body:JSON.stringify({refresh_token:syncSession.refresh_token})
+ }).then(function(res){
+  return res.text().then(function(t){
+   var data=null;try{data=JSON.parse(t)}catch(e){}
+   if(!res.ok){
+    if(res.status===400||res.status===401)throw syncAuthError();
+    throw new Error(syncErrMsg(res,data));
+   }
+   syncSession.access_token=data.access_token;
+   if(data.refresh_token)syncSession.refresh_token=data.refresh_token;
+   syncSession.expires_at=Date.now()+(Number(data.expires_in)||3600)*1000;
+   if(data.user){
+    syncSession.user_id=data.user.id||syncSession.user_id;
+    syncSession.email=data.user.email||syncSession.email;
+   }
+   syncPersistSession();
+   return syncSession.access_token;
+  });
+ }).then(function(tok){syncRefreshPromise=null;return tok},
+  function(e){syncRefreshPromise=null;throw e});
+ return syncRefreshPromise;
+}
+function ensureFreshToken(){
+ if(!syncLoggedIn())return Promise.reject(syncAuthError());
+ if(syncSession.expires_at&&syncSession.expires_at-Date.now()>60000)
+  return Promise.resolve(syncSession.access_token);
+ return refreshSession();
+}
+function sbFetch(path,opts){
+ opts=opts||{};
+ function attempt(token){
+  var headers={apikey:SB_ANON,Authorization:"Bearer "+token};
+  if(opts.body!==undefined)headers["Content-Type"]="application/json";
+  if(opts.prefer)headers.Prefer=opts.prefer;
+  return fetch(SB_URL+path,{method:opts.method||"GET",headers:headers,
+   body:opts.body!==undefined?JSON.stringify(opts.body):undefined});
+ }
+ return ensureFreshToken().then(function(token){
+  return attempt(token).then(function(res){
+   if(res.status!==401)return res;
+   return refreshSession().then(function(t2){return attempt(t2)});
+  });
+ });
+}
+function sbJson(res){
+ return res.text().then(function(t){
+  var data=null;try{data=t?JSON.parse(t):null}catch(e){}
+  if(!res.ok)throw new Error(syncErrMsg(res,data));
+  return data;
+ });
+}
+function syncBindUser(id,email){
+ if(syncMeta.userId&&syncMeta.userId!==id){
+  /* 换了账号：旧同步基线作废，按首次登录处理，避免串数据 */
+  syncMeta.syncedUpdatedAt=0;syncMeta.lastSyncAt=0;
+ }
+ syncMeta.userId=id;
+ if(email)syncMeta.email=email;
+ syncPersistMeta();
+}
+function ensureSyncUser(){
+ if(syncSession&&syncSession.user_id){
+  syncBindUser(syncSession.user_id,syncSession.email);
+  return Promise.resolve(syncSession.user_id);
+ }
+ return sbFetch("/auth/v1/user").then(sbJson).then(function(u){
+  if(!u||!u.id)throw new Error("没拿到账号信息");
+  syncSession.user_id=u.id;
+  syncSession.email=u.email||syncSession.email||"";
+  syncPersistSession();
+  syncBindUser(u.id,u.email);
+  return u.id;
+ });
+}
+function waitStorageReady(){
+ return new Promise(function(resolve){
+  if(storageReady){resolve();return}
+  var n=0,t=setInterval(function(){
+   if(storageReady||++n>120){clearInterval(t);resolve()}
+  },150);
+ });
+}
+/* 本地是否只有预置示例（首次登录时决定直接拉取还是合并） */
+function localHasRealContent(){
+ var seedBoards={"Falling Mood":1,"Ballet Pink":1,"Lace & Pearls":1};
+ if((S.trash||[]).length)return true;
+ if((S.prompts||[]).length||(S.userSites||[]).length||(S.pinned||[]).length)return true;
+ if(Object.keys(S.diary||{}).length||Object.keys(S.schedule||{}).length)return true;
+ if(Object.keys(S.styleNotes||{}).length||Object.keys(S.focusStats||{}).length)return true;
+ if((S.projects||[]).length>1)return true;
+ var realItem=(S.items||[]).some(function(i){
+  return !!(i.imgId||i.link||(i.kind&&i.kind!=="img")||(i.src&&presetIndex(i.src)<0));
+ });
+ if(realItem)return true;
+ if((S.boards||[]).length!==3)return true;
+ return (S.boards||[]).some(function(b){return !seedBoards[b.name]});
+}
+function syncPush(cloudTs){
+ return new Promise(function(resolve,reject){
+  buildBackupPayload(function(payload,missing){
+   if(missing){
+    reject(new Error("有 "+missing+" 张图片读不出来，先导出备份检查"));return}
+   var ts=syncMeta.localUpdatedAt>(cloudTs||0)?syncMeta.localUpdatedAt:Date.now();
+   if(ts<=(cloudTs||0))ts=(cloudTs||0)+1;
+   sbFetch("/rest/v1/sync_state",{method:"POST",
+    prefer:"resolution=merge-duplicates,return=minimal",
+    body:{user_id:syncSession.user_id,data:payload,
+     updated_at:new Date(ts).toISOString()}})
+   .then(function(res){
+    return res.text().then(function(t){
+     if(!res.ok){
+      var d=null;try{d=JSON.parse(t)}catch(e){}
+      throw new Error(syncErrMsg(res,d));
+     }
+     syncMeta.syncedUpdatedAt=ts;
+     if(syncMeta.localUpdatedAt<ts)syncMeta.localUpdatedAt=ts;
+     syncMeta.lastSyncAt=Date.now();
+     syncPersistMeta();
+     resolve("pushed");
+    });
+   }).catch(reject);
+  });
+ });
+}
+/* 合并前去掉云端那份预置示例的重复件：每台设备种子 id 不同，
+   不去掉的话首次登录合并会把 6 张示例图、灵感板、种子任务各复制一份 */
+function syncStripSeedDupes(state){
+ function isPresetSrc(src){
+  return typeof src==="string"&&(src.indexOf("preset:")===0||presetIndex(src)>=0)}
+ var presetTitles={},boardNames={},noteTexts={},taskTexts={},projTitles={};
+ (S.items||[]).forEach(function(i){if(isPresetSrc(i.src))presetTitles[i.title]=1});
+ (S.boards||[]).forEach(function(b){boardNames[b.name]=1});
+ (S.notes||[]).forEach(function(n){noteTexts[n.text]=1});
+ (S.tasks||[]).forEach(function(t){taskTexts[t.text]=1});
+ (S.projects||[]).forEach(function(p){projTitles[p.title]=1});
+ var seedBoards={"Falling Mood":1,"Ballet Pink":1,"Lace & Pearls":1};
+ var seedTasks={"拆一条同赛道爆款的开头三秒":1,"给新封面套邮票框试一版":1,
+  "整理最近收集的配色":1,"拍周末 Vlog 的空镜素材":1,"剪美妆特写嵌图练习":1,
+  "好物合集托盘俯拍开场":1,"口播字幕排版复盘":1};
+ state.items=(state.items||[]).filter(function(i){
+  return !(isPresetSrc(i.src)&&presetTitles[i.title])});
+ state.boards=(state.boards||[]).filter(function(b){
+  return !(seedBoards[b.name]&&boardNames[b.name])});
+ state.notes=(state.notes||[]).filter(function(n){return !noteTexts[n.text]});
+ state.tasks=(state.tasks||[]).filter(function(t){
+  return !(seedTasks[t.text]&&taskTexts[t.text])});
+ state.projects=(state.projects||[]).filter(function(p){
+  return !(p.title==="周末 Vlog · 第一支作品集"&&projTitles[p.title])});
+}
+function syncApplyRemote(row,merge){
+ return new Promise(function(resolve,reject){
+  var payload=row&&row.data;
+  var state=payload&&payload.state?payload.state:null;
+  if(!state||!Array.isArray(state.items)){
+   reject(new Error("云端数据格式不对"));return}
+  var cloudTs=Date.parse(row.updated_at)||0;
+  if(merge)syncStripSeedDupes(state);
+  syncApplying=true;
+  try{
+   doImport(state,(payload&&payload.images)||{},!merge,{silent:true,
+    after:function(){
+     syncApplying=false;
+     if(!merge){
+      syncMeta.localUpdatedAt=cloudTs;
+      syncMeta.syncedUpdatedAt=cloudTs;
+      syncMeta.lastSyncAt=Date.now();
+      syncPersistMeta();
+     }
+     resolve(cloudTs);
+    }});
+  }catch(e){syncApplying=false;reject(e)}
+ });
+}
+function syncNow(opts){
+ opts=opts||{};
+ if(!syncLoggedIn())return;
+ if(syncBusy){if(opts.reason!=="focus")syncQueued=true;return}
+ if(!opts.manual&&$("#overlay")){syncDeferred=true;return}
+ if(opts.reason==="focus"&&Date.now()-syncLastCheck<15000
+   &&!syncDirty()&&syncState!=="error")return;
+ syncBusy=true;syncState="syncing";syncError="";paintSyncUI();
+ var outcome="";
+ waitStorageReady()
+ .then(function(){return ensureSyncUser()})
+ .then(function(){
+  syncLastCheck=Date.now();
+  return sbFetch("/rest/v1/sync_state?select=data,updated_at&user_id=eq."
+   +encodeURIComponent(syncSession.user_id)).then(sbJson);
+ })
+ .then(function(rows){
+  var row=rows&&rows.length?rows[0]:null;
+  var cloudTs=row?(Date.parse(row.updated_at)||0):0;
+  var base=syncMeta.syncedUpdatedAt||0;
+  if(!row){outcome="pushed";return syncPush(0)}
+  if(!base){
+   /* 这台设备第一次同步：本地只有示例就直接拉取，两边都有真实数据就合并 */
+   if(!localHasRealContent()){outcome="pulled";return syncApplyRemote(row,false)}
+   outcome="merged";
+   return syncApplyRemote(row,true).then(function(){return syncPush(cloudTs)});
+  }
+  var cloudChanged=cloudTs>base,localChanged=syncDirty();
+  if(!cloudChanged&&!localChanged){outcome="uptodate";return null}
+  if(cloudChanged&&!localChanged){
+   outcome="pulled";return syncApplyRemote(row,false)}
+  if(!cloudChanged&&localChanged){
+   outcome="pushed";return syncPush(cloudTs)}
+  /* 两边都改过：合并保留两边，再推回云端，不弹冲突窗也不丢数据 */
+  outcome="merged";
+  return syncApplyRemote(row,true).then(function(){return syncPush(cloudTs)});
+ })
+ .then(function(){
+  syncState="idle";syncError="";
+  if(outcome==="pulled")toast("已同步云端最新数据 ♡");
+  else if(outcome==="merged")toast("两台设备的数据合并好了 ♡");
+  else if(opts.manual)toast(outcome==="pushed"?"同步好了 ♡":"已经是最新了 ♡");
+ })
+ .catch(function(e){
+  if(e&&e.syncAuth){syncClearSession(true);return}
+  syncState="error";
+  syncError=e&&e.message?e.message:"网络不通";
+  if(opts.manual)toast("同步失败，稍后自动重试");
+ })
+ .then(function(){
+  syncBusy=false;paintSyncUI();
+  if(syncQueued){syncQueued=false;syncNow({reason:"queued"})}
+  else if(syncLoggedIn()&&syncDirty()&&syncState==="idle")scheduleSync();
+ });
+}
+function syncLogout(){
+ var token=syncSession&&syncSession.access_token;
+ syncSession=null;syncPersistSession();
+ syncState="idle";syncError="";syncUiMsg="";
+ clearTimeout(syncTimer);
+ if(token){
+  fetch(SB_URL+"/auth/v1/logout",{method:"POST",
+   headers:{apikey:SB_ANON,Authorization:"Bearer "+token}}).catch(function(){});
+ }
+ render();
+ toast("已退出登录，本地数据都还在");
+}
+function initSync(){
+ if(syncHashError)toast("登录链接失效了，重新发一个吧");
+ if(syncJustLoggedIn)toast("登录成功，正在同步…");
+ document.addEventListener("visibilitychange",function(){
+  if(!document.hidden)syncNow({reason:"focus"});
+ });
+ window.addEventListener("focus",function(){syncNow({reason:"focus"})});
+ window.addEventListener("online",function(){syncNow({reason:"online"})});
+ if(syncLoggedIn())syncNow({reason:"init"});
+}
+syncLoadLocal();
+syncParseHash();
 /* ============ 工具 ============ */
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function $(sel,root){return (root||document).querySelector(sel)}
@@ -1989,7 +2447,7 @@ function vToday(){
  else cd='<button class="countdown" data-act="cd-edit">✎ 点这里设定一个倒计时</button>';
  var sites=SITE_PRESETS.slice(0,6).map(function(s){return '<a class="sitelink" href="'+s.url+'" target="_blank" rel="noopener">'+esc(s.name)+' ↗</a>'}).join("");
  return ''
- +'<section class="hero'+(stag?" rise":"")+'"><div class="hero-date">'+now.getFullYear()+' 年 '+(now.getMonth()+1)+' 月 '+now.getDate()+' 日 · 星期'+week+'</div>'
+  +'<section class="hero'+(stag?" rise":"")+'"><div class="hero-date">'+now.getFullYear()+' 年 '+(now.getMonth()+1)+' 月 '+now.getDate()+' 日 · 星期'+week+syncDotHTML()+'</div>'
  +'<h1 class="greet serif-en" id="greet" title="点一下换一句">'+esc(GREETINGS[greetIdx])+'</h1>'+cd+'</section>'
  +'<div class="grid3'+(stag?" stagger":"")+'" style="margin-top:18px">'
  +'<div class="widget"><span class="tape"></span><div class="spread"><h3 class="wtitle">今日剪辑清单 <span class="en">to edit</span></h3><span class="small mut">'+done+' / '+tts.length+'</span></div>'
@@ -3162,7 +3620,7 @@ function vLibrary(lib){
     :"这里还没有东西。点「上传图片」，或直接粘贴、拖拽一张截图进来；视频和 BGM 用「收动态/声音」存链接卡。")+'</div>';
  if(!isMat){
   return head+selbar+cards
-   +'<p class="small mut" style="text-align:center;margin:24px 0 0;line-height:1.7">照片存在这台设备的图片库里，换设备不会自动同步；去「更多 → 数据管理」导出备份就能搬家。预置示例图在任何设备都能显示。</p>';
+   +'<p class="small mut" style="text-align:center;margin:24px 0 0;line-height:1.7">照片存在这台设备的图片库里；登录云同步后换设备自动同步，没登录时去「更多」导出备份就能搬家。预置示例图在任何设备都能显示。</p>';
  }
  var inbox=S.items.filter(function(i){return i.lib==="mat"&&!(i.cats||[]).length}).length;
  var folders=["全部","待整理"].concat(S.libCats);
@@ -4079,9 +4537,11 @@ function vMore(){
  +'<div class="widget" style="margin-top:18px"><h3 class="wtitle">换皮肤 <span class="en">skin</span></h3>'
  +'<p class="small mut" style="margin:7px 0 12px">背景 · '+esc(skinName)+'　卡纸 · '+esc(paperName)+'</p>'
  +skinDotsHTML(false)+'</div>'
+ +syncWidgetHTML()
  +'<div class="widget" style="margin-top:16px"><h3 class="wtitle">数据管理 <span class="en">your data</span></h3>'
- +'<p class="small mut" style="margin:7px 0 0;line-height:1.75">灵感、清单、便签和图片都存在这台设备的浏览器里（图片在单独的大容量图片库）。'
- +'手机和电脑是两份数据，换设备或清缓存前先导出备份，再到新设备导入。</p>'
+  +(syncLoggedIn()
+  ?'<p class="small mut" style="margin:7px 0 0;line-height:1.75">已登录云同步，手机和电脑自动同步；数据同时存在这台设备的浏览器里（图片在单独的大容量图片库）。备份文件可以再导出一份留底。</p>'
+  :'<p class="small mut" style="margin:7px 0 0;line-height:1.75">灵感、清单、便签和图片都存在这台设备的浏览器里（图片在单独的大容量图片库）。登录上面的云同步后手机电脑自动同步；不登录的话，换设备或清缓存前先导出备份，再到新设备导入。</p>')
  +'<div class="stat-grid">'
  +'<div class="stat-box"><b>'+c.library+'</b><span>灵感</span></div>'
  +'<div class="stat-box"><b>'+c.material+'</b><span>素材</span></div>'
@@ -4108,9 +4568,12 @@ function vMore(){
  +'<button class="switch'+(S.settings.notify?" on":"")+'" data-act="pomo-notify" role="switch" aria-checked="'+!!S.settings.notify+'" aria-label="番茄钟系统通知"><i></i></button></div>'
  +'</div></div>'
  +'<div class="footer-note"><div class="script">soft by nature · wild at heart</div>'
- +'<div class="small">数据只在这台设备上，备份是你自己的文件 ✿</div></div>';
+  +'<div class="small">'+(syncLoggedIn()?"数据会同步到你的云端账号，备份文件仍是你自己的 ✿":"不登录时数据只在这台设备上，备份是你自己的文件 ✿")+'</div></div>';
 }
 function bindMore(){
+ var se=$("#sync-email");
+ if(se)se.addEventListener("keydown",function(e){if(e.key==="Enter")sendLoginLink()});
+ paintSyncUI();
  var box=$("#usage-box");if(!box)return;
  var ls=lsBytes(),idb=idbBytes(),imgN=Object.keys(imgReg).length;
  var si=$("#stat-imgs");if(si)si.textContent=imgN;
@@ -4604,6 +5067,10 @@ function closeModal(){
  $("#modal-root").innerHTML="";
  if(modalReturnFocus&&modalReturnFocus.isConnected&&modalReturnFocus.focus)modalReturnFocus.focus();
  modalReturnFocus=null;
+ if(typeof syncDeferred!=="undefined"&&syncDeferred){
+  syncDeferred=false;
+  setTimeout(function(){syncNow({reason:"focus"})},60);
+ }
 }
 document.addEventListener("keydown",function(e){
  if(e.key!=="Tab"||!$("#overlay"))return;
@@ -5018,6 +5485,9 @@ document.addEventListener("click",function(e){
  else if(act==="sheet-link")openCollectLink();
  else if(act==="data-export")exportBackup();
  else if(act==="data-import"){$("#importpick").click()}
+ else if(act==="sync-send")sendLoginLink();
+ else if(act==="sync-now")syncNow({manual:true});
+ else if(act==="sync-logout")syncLogout();
  else if(act==="save-retry"){if(save()){hideSaveBanner();render()}}
  else if(act==="trash-autoclean"){
    S.settings.trashAutoClean=!S.settings.trashAutoClean;save();
@@ -5114,6 +5584,7 @@ save();
 render();
 $("#main").classList.add("view-in");
 initStorage();
+initSync();
 document.addEventListener("visibilitychange",function(){if(document.hidden)pomoSave()});
 window.addEventListener("beforeunload",function(){pomoSave()});
 </script>

@@ -832,6 +832,86 @@ button.just-pop,.chip.on.just-pop,.tabs button.on.just-pop,.dot.on.just-pop{anim
 .proj-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--lilac))}
 @media(max-width:1023px){.today-flip{grid-template-columns:1fr}}
 @media(max-width:560px){.flip-card{flex-direction:column}.flip-img{flex:none}.flip-img img{min-height:0;height:210px}}
+/* ===== v9 排期（客户订单）+ 片子细化 ===== */
+.form2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.form2 .input,.field select.input{width:100%;min-width:0}
+@media(max-width:560px){.form2{grid-template-columns:1fr}}
+.ord-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.ord-stat{background:var(--paper);border-radius:18px;padding:15px 16px;box-shadow:0 5px 18px rgba(46,34,51,.07),inset 0 0 0 1px var(--border);
+ outline:1.5px dashed color-mix(in srgb,var(--accent) 32%,transparent);outline-offset:-7px;min-width:0}
+.ord-stat b{display:block;font-family:var(--numfont);font-weight:600;font-size:27px;line-height:1.15;color:var(--text);overflow-wrap:anywhere}
+.ord-stat span{font-size:12px;color:var(--dim)}
+.ord-stat .sub2{display:block;font-size:11px;margin-top:2px}
+@media(max-width:560px){.ord-stats{gap:8px}.ord-stat{padding:12px 10px}.ord-stat b{font-size:21px}}
+.ord-week{border-top:1.5px dashed var(--border);padding:5px 0 7px}
+.ord-week:first-of-type{border-top:none}
+.ord-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.ord-day{min-height:40px;border-radius:11px;padding:4px 2px;text-align:center;background:transparent;position:relative}
+.ord-day .num{font-size:19px;line-height:1.15;display:block}
+.ord-day.other{opacity:.34}
+.ord-day.today{background:var(--accent);color:#fff}
+.ord-day.busy{box-shadow:inset 0 0 0 2px #d6455a;background:#fbe3e8}
+.ord-day.today.busy{background:#d6455a}
+.ord-day .busy-tag{display:block;font-size:9.5px;line-height:1.2;color:#c2334f;font-weight:700;white-space:nowrap;overflow:hidden}
+.ord-day.today .busy-tag{color:#fff}
+.ord-lane{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:3px}
+.ord-tape{display:flex;align-items:center;gap:4px;min-width:0;min-height:30px;padding:4px 9px;border-radius:9px;
+ font-size:12px;font-weight:600;color:#4a2c38;text-align:left;overflow:hidden;
+ box-shadow:0 2px 7px rgba(46,34,51,.14),inset 0 0 0 1px rgba(255,255,255,.55);
+ background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.20) 0 7px,transparent 7px 14px)}
+.ord-tape span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ord-tape.cont-l{border-top-left-radius:2px;border-bottom-left-radius:2px}
+.ord-tape.cont-r{border-top-right-radius:2px;border-bottom-right-radius:2px}
+.ord-tape.waiting{opacity:.62;outline:1.5px dashed rgba(74,44,56,.55);outline-offset:-4px}
+.ord-tape.settled{opacity:.55;filter:saturate(.45)}
+.ord-tape:active{transform:scale(.98)}
+.ord-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:11px}
+.ord-legend i{display:inline-block;width:20px;height:11px;border-radius:4px;vertical-align:-1px;margin-right:5px;background:#f6c9d8}
+.ord-legend i.wait{opacity:.62;outline:1.5px dashed rgba(74,44,56,.55);outline-offset:-3px}
+.ord-legend i.busy-sw{background:#fbe3e8;box-shadow:inset 0 0 0 2px #d6455a}
+.ord-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 15px;border-radius:17px;
+ background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);margin-top:10px;min-width:0}
+.ord-row .tape-dot{flex:none;width:14px;align-self:stretch;border-radius:7px;min-height:44px;
+ background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.25) 0 6px,transparent 6px 12px)}
+.ord-row .grow{flex:1;min-width:0}
+.ord-row h3{font-family:"Noto Serif SC",serif;font-size:15.5px;margin:0 0 3px;overflow-wrap:anywhere}
+.ord-main{flex:1;min-width:0;text-align:left;padding:0;min-height:0}
+.status-pill{flex:none;font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:999px;background:var(--alt);color:var(--text);white-space:nowrap}
+.status-pill.wait{background:#fdf0e2;color:#a35b12}
+.status-pill.work{background:#fbe3ec;color:#c2336b}
+.status-pill.done{background:#e2f0e4;color:#3d7a4a}
+.cd-tag{font-size:12px;font-weight:700;color:var(--dim);white-space:nowrap}
+.cd-tag.urgent{color:#c2334f}
+.cd-tag.over{color:#fff;background:#d6455a;padding:2px 9px;border-radius:999px}
+.ord-check-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+@media(max-width:640px){.ord-check-grid{grid-template-columns:1fr}}
+.ord-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-top:14px}
+.ord-info .stat-box{text-align:left;padding:12px 14px}
+.ord-info .stat-box b{font-size:19px;overflow-wrap:anywhere}
+.topic-card{display:flex;align-items:flex-start;gap:11px;padding:14px 15px;border-radius:17px;background:var(--surface);
+ box-shadow:inset 0 0 0 1px var(--border);margin-top:10px;min-width:0}
+.topic-card .grow{flex:1;min-width:0}
+.topic-card h3{font-family:"Noto Serif SC",serif;font-size:15.5px;margin:0 0 6px;overflow-wrap:anywhere}
+.pillar-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:720px){.pillar-stats{grid-template-columns:1fr 1fr}}
+.pillar-stat{min-width:0}
+.pillar-stat .bar{margin-top:7px;position:relative}
+.pillar-stat .bar i{transition:width .4s var(--ease-inout)}
+.pillar-stat .tgt{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text);opacity:.45;border-radius:2px}
+.pubcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pub-day{min-height:74px;border-radius:13px;padding:5px 4px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);min-width:0}
+.pub-day.other{opacity:.38}
+.pub-day.today{outline:2px solid var(--accent);outline-offset:-2px}
+.pub-day .num{font-size:18px;line-height:1.15;display:block;text-align:center}
+.pub-chip{display:block;width:100%;min-height:0;margin-top:4px;padding:3px 6px;border-radius:8px;font-size:10.5px;font-weight:600;
+ color:#4a2c38;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pub-chip.posted{opacity:.6}
+@media(max-width:560px){.pub-day{min-height:62px;padding:4px 2px}.pub-chip{font-size:9.5px;padding:3px 4px}}
+.review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:0 14px}
+.title-opts{margin:8px 0 0;padding-left:20px;line-height:1.9;font-size:14px}
+@media(max-width:560px){.ord-tape{font-size:11px;padding:4px 6px;min-height:28px}.ord-day .busy-tag{font-size:9px}}
+.cal .ev.ord-ev{color:#c2336b;font-weight:700}
+.cal button.today .ev.ord-ev{color:#ffe3ee}
 </style>
 </head>
 <body>
@@ -1010,9 +1090,10 @@ function presetPalettes(){
 function seedState(){
  var now=Date.now();
  return {
-  v:8,settings:{quickCollect:false,lastCats:[],lastUses:[],trashAutoClean:true,lastBackupAt:0,notify:false,catsV8:true},
+  v:9,settings:{quickCollect:false,lastCats:[],lastUses:[],trashAutoClean:true,lastBackupAt:0,notify:false,catsV8:true},
   diary:{},practiceDone:{},todayState:{date:"",flip:0,pal:0},
-  projects:[{id:uid(),title:"周末 Vlog · 第一支作品集",type:"Vlog",deadline:"",note:"",stageDone:{},refs:{items:[],palettes:[],symbols:[],prompts:[]},createdAt:now,updatedAt:now}],
+  orders:[],topics:[],
+  projects:[{id:uid(),title:"周末 Vlog · 第一支作品集",type:"Vlog",kind:"作品集",pillar:"作品展示",deadline:"",note:"",publishDate:"",publishStatus:"未发",publishLink:"",titleOptions:"",stats:{likes:"",favs:"",comments:"",dms:"",date:""},hypothesis:"",conclusion:"",stageDone:{},refs:{items:[],palettes:[],symbols:[],prompts:[]},createdAt:now,updatedAt:now}],
   focusStats:{},pomoState:null,
   skin:"pinkdot",paper:"cream",bgV2:1,
   checklist:[],
@@ -1158,7 +1239,7 @@ function foldChecklist(state){
 function ensureDefaults(state){
  var changed=false;
  function fill(key,val){if(state[key]===undefined){state[key]=val;changed=true}}
- fill("v",8);if(state.v<8){state.v=8;changed=true}
+ fill("v",9);if(state.v<9){state.v=9;changed=true}
  if(!state.settings){state.settings={};changed=true}
  var st=state.settings;
  if(st.quickCollect===undefined){st.quickCollect=false;changed=true}
@@ -1174,7 +1255,7 @@ function ensureDefaults(state){
  if(!state.diary||typeof state.diary!=="object"){state.diary={};changed=true}
  if(!state.practiceDone||typeof state.practiceDone!=="object"){state.practiceDone={};changed=true}
  if(!state.todayState||typeof state.todayState!=="object"){state.todayState={date:"",flip:0,pal:0};changed=true}
- ["checklist","tasks","boards","palettes","userSites","prompts","promptFavs","notes","pinned","items","trash","libCats","libUses","planCats","musicTags","symFavs","symRecent","projects"].forEach(function(k){
+ ["checklist","tasks","boards","palettes","userSites","prompts","promptFavs","notes","pinned","items","trash","libCats","libUses","planCats","musicTags","symFavs","symRecent","projects","orders","topics"].forEach(function(k){
   if(!Array.isArray(state[k])){state[k]=[];changed=true}});
  if(!state.schedule){state.schedule={};changed=true}
  if(!state.styleNotes){state.styleNotes={};changed=true}
@@ -1187,7 +1268,37 @@ function ensureDefaults(state){
   if(!p.stageDone){p.stageDone={};changed=true}
   if(p.deadline===undefined){p.deadline="";changed=true}
   if(p.note===undefined){p.note="";changed=true}
-  if(!p.type){p.type="Vlog";changed=true}});
+  if(!p.type){p.type="Vlog";changed=true}
+  /* v9 片子细化：老片子默认账号内容，其余新字段留空不丢旧数据 */
+  if(p.kind!=="作品集"&&p.kind!=="账号内容"){p.kind="账号内容";changed=true}
+  if(p.pillar===undefined){p.pillar="";changed=true}
+  if(p.publishDate===undefined){p.publishDate="";changed=true}
+  if(p.publishStatus!=="已发"&&p.publishStatus!=="未发"){p.publishStatus="未发";changed=true}
+  if(p.publishLink===undefined){p.publishLink="";changed=true}
+  if(p.titleOptions===undefined){p.titleOptions="";changed=true}
+  if(!p.stats||typeof p.stats!=="object"){p.stats={likes:"",favs:"",comments:"",dms:"",date:""};changed=true}
+  ["likes","favs","comments","dms","date"].forEach(function(k){
+   if(p.stats[k]===undefined){p.stats[k]="";changed=true}});
+  if(p.hypothesis===undefined){p.hypothesis="";changed=true}
+  if(p.conclusion===undefined){p.conclusion="";changed=true}});
+ /* v9 排期订单 + 选题池：老备份没有这两项时补空数组 */
+ (state.orders||[]).forEach(function(o){
+  if(!o.client){o.client="";changed=true}
+  if(!o.title){o.title="";changed=true}
+  if(!o.type){o.type="其他";changed=true}
+  if(typeof o.startAt!=="number"){o.startAt=Date.now();changed=true}
+  if(typeof o.dueAt!=="number"){o.dueAt=o.startAt+48*3600000;changed=true}
+  if(typeof o.price!=="number"){o.price=Number(o.price)||0;changed=true}
+  if(typeof o.deposit!=="number"){o.deposit=Number(o.deposit)||0;changed=true}
+  if(o.note===undefined){o.note="";changed=true}
+  if(["待收定金","制作中","已交客户看","修改中","已交付待尾款","已结清"].indexOf(o.status)<0){o.status="待收定金";changed=true}
+  if(typeof o.colorIdx!=="number"){o.colorIdx=0;changed=true}
+  if(!o.check||typeof o.check!=="object"){o.check={};changed=true}});
+ (state.topics||[]).forEach(function(t){
+  if(!t.title){t.title="";changed=true}
+  if(t.source===undefined){t.source="自己想";changed=true}
+  if(t.pillar===undefined){t.pillar="";changed=true}
+  if(t.tags===undefined){t.tags="";changed=true}});
  (state.boards||[]).forEach(function(b){if(!b.ratio){b.ratio="3:4";changed=true}});
  if(sanitizeColors(state))changed=true;
  /* v7: 今日清单并入统一任务（今天到期），旧数据不丢 */
@@ -1563,6 +1674,8 @@ function doImport(state,images,overwrite,opts){
    unionById(S.prompts,state.prompts);
    unionById(S.pinned,state.pinned);
    unionById(S.projects,state.projects);
+   unionById(S.orders,state.orders);
+   unionById(S.topics,state.topics);
    Object.keys(state.focusStats||{}).forEach(function(k){
     var a=S.focusStats[k]||{sec:0,count:0},b=state.focusStats[k]||{};
     S.focusStats[k]={sec:Math.max(a.sec||0,b.sec||0),count:Math.max(a.count||0,b.count||0)}});
@@ -1874,6 +1987,7 @@ function localHasRealContent(){
  if(Object.keys(S.diary||{}).length||Object.keys(S.schedule||{}).length)return true;
  if(Object.keys(S.styleNotes||{}).length||Object.keys(S.focusStats||{}).length)return true;
  if((S.projects||[]).length>1)return true;
+ if((S.orders||[]).length||(S.topics||[]).length)return true;
  var realItem=(S.items||[]).some(function(i){
   return !!(i.imgId||i.link||(i.kind&&i.kind!=="img")||(i.src&&presetIndex(i.src)<0));
  });
@@ -2176,10 +2290,11 @@ function extractPaletteFromSrc(src,cb){
 }
 /* ============ 导航 ============ */
 var view="today";
-var NAV=[["today","＊","今日"],["projects","🎬","片子"],["plan","✓","计划"],["board","✦","灵感板"],["collection","▦","灵感集市"],["trends","📎","风向"],["rest","☾","小憩角落"]];
+var NAV=[["today","＊","今日"],["orders","◷","排期"],["projects","🎬","片子"],["plan","✓","计划"],["board","✦","灵感板"],["collection","▦","灵感集市"],["trends","📎","风向"],["rest","☾","小憩角落"]];
 var NAV_SUB=[["library","♡","灵感库"],["material","▤","素材库"],["symbols","✿","符号"],["trash","⌫","回收站"]];
 function counts(){return{library:S.items.filter(function(i){return i.lib==="insp"}).length,
  material:S.items.filter(function(i){return i.lib==="mat"}).length,trash:S.trash.length,
+ orders:(S.orders||[]).filter(function(o){return o.status!=="已结清"}).length,
  projects:S.projects.filter(function(p){return !projDone(p)}).length}}
 function skinDotsHTML(small){
  return '<div class="dots">'+SKINS.map(function(s){
@@ -2193,7 +2308,7 @@ function renderChrome(){
  var paperName=(PAPERS.filter(function(p){return p.key===S.paper})[0]||{}).label||"";
  $("#sidebar").innerHTML=
   '<div class="logo"><div class="flower">✿</div><div class="script">My Studio</div><div class="sub">EDITOR\'S DESK</div></div>'
-  +'<nav class="nav">'+NAV.map(function(n){return '<button class="'+(view===n[0]?"on":"")+'" data-act="nav" data-v="'+n[0]+'"><span class="ic">'+n[1]+'</span>'+n[2]+(n[0]==="projects"&&c.projects?'<span class="cnt">'+c.projects+'</span>':"")+'</button>'}).join("")+'</nav>'
+  +'<nav class="nav">'+NAV.map(function(n){return '<button class="'+(view===n[0]?"on":"")+'" data-act="nav" data-v="'+n[0]+'"><span class="ic">'+n[1]+'</span>'+n[2]+((n[0]==="projects"&&c.projects)||(n[0]==="orders"&&c.orders)?'<span class="cnt">'+c[n[0]]+'</span>':"")+'</button>'}).join("")+'</nav>'
   +'<div class="nav-sep"></div>'
   +'<nav class="nav sub">'+NAV_SUB.map(function(n){var cnt=c[n[0]];return '<button class="'+(view===n[0]?"on":"")+'" data-act="nav" data-v="'+n[0]+'"><span class="ic">'+n[1]+'</span>'+n[2]+(cnt?'<span class="cnt">'+cnt+'</span>':'')+'</button>'}).join("")+'</nav>'
   +'<div class="side-actions"><button class="btn small" data-act="collect-sheet">＋ 收集灵感</button>'
@@ -2245,6 +2360,7 @@ function render(){renderChrome();
  var m=$("#main");
  if(view==="today")m.innerHTML=vToday(),bindToday();
  else if(view==="plan")m.innerHTML=vPlan(),bindPlan();
+ else if(view==="orders")m.innerHTML=vOrders(),bindOrders();
  else if(view==="projects")m.innerHTML=vProjects(),bindProjects();
  else if(view==="board")m.innerHTML=vBoard(),bindBoard();
  else if(view==="collection")m.innerHTML=vCollection(),bindCollection();
@@ -2471,7 +2587,8 @@ function vToday(){
  +todayProjectsHTML()
  +'<div class="grid2" style="margin-top:16px">'+tidyHTML()+diaryHTML()+'</div>'
  +'<div class="today-row2"><div class="widget'+(stag?" rise":"")+'"'+(stag?' style="animation-delay:.28s"':"")+'><div class="spread"><h3 class="wtitle">月历 <span class="en">calendar</span></h3>'
- +'<div class="row"><button class="btn ghost small" data-act="cal-prev" aria-label="上个月">‹</button>'
+ +'<div class="row"><button class="btn ghost small" data-act="nav" data-v="orders">◷ 客户排期 →</button>'
+ +'<button class="btn ghost small" data-act="cal-prev" aria-label="上个月">‹</button>'
  +'<b class="serif-sc">'+calCursor.getFullYear()+' 年 '+(calCursor.getMonth()+1)+' 月</b>'
  +'<button class="btn ghost small" data-act="cal-next" aria-label="下个月">›</button></div></div>'
  +'<div class="cal-head">'+["日","一","二","三","四","五","六"].map(function(d){return "<span>周"+d+"</span>"}).join("")+'</div>'
@@ -2489,9 +2606,12 @@ function calCells(){
  for(var i=0;i<start;i++)html+='<span></span>';
  for(var d=1;d<=days;d++){var dt=new Date(y,mo,d),k=dateKey(dt),ev=S.schedule[k];
   var diary=(S.diary||{})[k];
+  var ordN=(S.orders||[]).filter(function(o){
+   return o.status!=="已结清"&&dateKey(new Date(o.startAt))<=k&&k<=dateKey(new Date(o.dueAt))}).length;
   html+='<button class="'+(k===todayKey?"today":"")+(k===selDay?" sel":"")+'" data-act="cal-day" data-v="'+k+'"'
    +(diary?' title="✎ '+esc(diary)+'"':"")+'>'
    +'<span class="num calnum">'+d+'</span>'
+   +(ordN?'<span class="ev ord-ev">◷ '+ordN+' 单</span>':"")
    +(ev?'<span class="ev">'+esc(ev)+'</span>':"")
    +(diary?'<span class="ev diary-ev">✎ '+esc(diary)+'</span>':"")
    +'</button>'}
@@ -4519,7 +4639,8 @@ function vMore(){
  var c=counts();
  var skinName=(SKINS.filter(function(x){return x.key===S.skin})[0]||{}).label||"";
  var paperName=(PAPERS.filter(function(x){return x.key===S.paper})[0]||{}).label||"";
- var menu=[["projects","🎬","片子",S.projects.filter(function(p){return !projDone(p)}).length+" 条进行中"],
+ var menu=[["orders","◷","排期",(S.orders||[]).filter(function(o){return o.status!=="已结清"}).length+" 单进行中"],
+  ["projects","🎬","片子",S.projects.filter(function(p){return !projDone(p)}).length+" 条进行中"],
   ["plan","✓","计划",S.tasks.filter(function(t){return !t.done}).length+" 件待剪"],
   ["collection","▦","灵感集市","网站 · 色卡 · 提示词"],
   ["trends","📎","风向","风格档案"],
@@ -4546,6 +4667,8 @@ function vMore(){
  +'<div class="stat-box"><b>'+c.library+'</b><span>灵感</span></div>'
  +'<div class="stat-box"><b>'+c.material+'</b><span>素材</span></div>'
  +'<div class="stat-box"><b>'+S.projects.length+'</b><span>片子</span></div>'
+ +'<div class="stat-box"><b>'+(S.orders||[]).length+'</b><span>订单</span></div>'
+ +'<div class="stat-box"><b>'+(S.topics||[]).length+'</b><span>选题</span></div>'
  +'<div class="stat-box"><b>'+S.boards.length+'</b><span>灵感板</span></div>'
  +'<div class="stat-box"><b>'+S.notes.length+'</b><span>便签</span></div>'
  +'<div class="stat-box"><b>'+c.trash+'</b><span>回收站</span></div>'
@@ -4705,7 +4828,121 @@ function handleImageFiles(files,purpose){
 /* ============ 片子 / 项目（v7 项目闭环） ============ */
 var PROJ_STAGES=["选题","脚本","拍摄","粗剪","精剪","封面","发布"];
 var PROJ_TYPES=["Vlog","美妆","好物","口播","作品集","其他"];
-var projId=null,projFilter="进行中";
+var PROJ_KINDS=["作品集","账号内容"];
+var PROJ_PILLARS=[["作品展示",35,"#f6c9d8"],["剪辑技巧",30,"#c4dcf2"],["审美日常",20,"#cde8d2"],["接单幕后",15,"#f9dfae"]];
+var TOPIC_SOURCES=["评论区","客户","灵感","自己想"];
+var projId=null,projFilter="进行中",projKindFilter="全部",projView="list",topicSearch="";
+var pubCursor=new Date();pubCursor.setDate(1);
+function pillarColor(name){
+ var hit=PROJ_PILLARS.filter(function(x){return x[0]===name})[0];
+ return hit?hit[2]:"#e9d8e2";
+}
+function projViewTabsHTML(){
+ return '<div class="tabs">'+[["list","片子"],["topics","选题池"],["cal","发布日历"]].map(function(t){
+  var extra=t[0]==="topics"&&(S.topics||[]).length?" "+S.topics.length:"";
+  return '<button class="'+(projView===t[0]?"on":"")+'" data-act="proj-view" data-v="'+t[0]+'">'+t[1]+extra+'</button>';
+ }).join("")+'</div>';
+}
+function pillarStatsHTML(){
+ var withPillar=S.projects.filter(function(p){return p.pillar});
+ var total=withPillar.length;
+ return '<div class="widget" style="margin-bottom:16px"><div class="spread">'
+ +'<h3 class="wtitle">内容支柱占比 <span class="en">pillars</span></h3>'
+ +'<span class="small mut">'+(total?"已定支柱 "+total+" 条 · 竖线是目标占比":"给片子选支柱后，这里对照 35/30/20/15 看有没有跑偏")+'</span></div>'
+ +'<div class="pillar-stats" style="margin-top:14px">'+PROJ_PILLARS.map(function(pl){
+   var n=withPillar.filter(function(p){return p.pillar===pl[0]}).length;
+   var pct=total?Math.round(n/total*100):0;
+   return '<div class="pillar-stat"><div class="spread"><span class="small"><b>'+pl[0]+'</b></span>'
+   +'<span class="small mut">'+n+' 条 · '+pct+'% / 目标 '+pl[1]+'%</span></div>'
+   +'<div class="bar"><i style="width:'+pct+'%;background:'+pl[2]+'"></i>'
+   +'<span class="tgt" style="left:'+pl[1]+'%"></span></div></div>';
+  }).join("")+'</div></div>';
+}
+function vTopics(){
+ var q=topicSearch.trim().toLowerCase();
+ var list=(S.topics||[]).filter(function(t){
+  if(!q)return true;
+  return (t.title+" "+(t.tags||"")+" "+(t.source||"")+" "+(t.pillar||"")).toLowerCase().indexOf(q)>=0;
+ });
+ return '<h2 class="view-title serif-en">The Films<span class="zh">片子</span></h2>'
+ +'<p class="view-sub">选题池：想到什么先扔进来，来源和支柱标好，要拍的时候一键立项成片子。</p>'
+ +'<div class="spread" style="margin:18px 0 16px">'+projViewTabsHTML()
+ +'<button class="btn small" data-act="proj-new">＋ 新建片子</button></div>'
+ +'<div class="widget"><span class="tape"></span><h3 class="wtitle">快速记一个选题 <span class="en">quick add</span></h3>'
+ +'<div class="row" style="margin-top:13px">'
+ +'<input class="input" id="topic-title" placeholder="选题一句话，比如：美妆视频剪辑避坑" style="flex:2;min-width:180px">'
+ +'<select class="input" id="topic-source" aria-label="来源">'+TOPIC_SOURCES.map(function(s){return "<option>"+s+"</option>"}).join("")+'</select>'
+ +'<select class="input" id="topic-pillar" aria-label="内容支柱"><option value="">支柱未定</option>'
+ +PROJ_PILLARS.map(function(pl){return "<option>"+pl[0]+"</option>"}).join("")+'</select>'
+ +'<input class="input" id="topic-tags" placeholder="标签（可搜索）" style="flex:1;min-width:110px">'
+ +'<button class="btn small" data-act="topic-add">＋ 存进选题池</button></div>'
+ +'<p class="small mut" style="margin:9px 0 0">标题框里按回车也能存。标题按客户会搜的词写，比如「美妆视频剪辑」。</p></div>'
+ +'<div class="row" style="margin:16px 0 4px"><input class="input" id="topic-search" placeholder="搜选题 / 标签 / 来源…" value="'+esc(topicSearch)+'" style="flex:1;min-width:160px">'
+ +'<span class="small mut">'+list.length+' / '+(S.topics||[]).length+' 条</span></div>'
+ +(list.length?list.map(function(t){
+   return '<div class="topic-card"><div class="grow"><h3>'+esc(t.title)+'</h3>'
+   +'<div class="row" style="gap:6px"><span class="cattag">来源 · '+esc(t.source||"自己想")+'</span>'
+   +(t.pillar?'<span class="cattag" style="background:'+pillarColor(t.pillar)+'">'+esc(t.pillar)+'</span>':"")
+   +(t.tags?'<span class="small mut">'+esc(t.tags)+'</span>':"")+'</div></div>'
+   +'<span class="row" style="flex:none"><button class="btn small" data-act="topic-launch" data-v="'+t.id+'">立项 →</button>'
+   +'<button class="xbtn" data-act="topic-del" data-v="'+t.id+'" aria-label="删除选题">×</button></span></div>';
+  }).join("")
+  :'<div class="empty">'+((S.topics||[]).length?"没搜到这个选题，换个词试试。":"选题池还是空的。评论区、客户问过的问题、突然想到的点子，先记下来再说。")+'</div>');
+}
+function vPubCal(){
+ var y=pubCursor.getFullYear(),mo=pubCursor.getMonth();
+ var first=new Date(y,mo,1),offset=first.getDay(),days=new Date(y,mo+1,0).getDate();
+ var weeks=Math.ceil((offset+days)/7),todayK=dateKey(new Date()),cells="";
+ for(var i=0;i<weeks*7;i++){
+  var dt=new Date(y,mo,1-offset+i),k=dateKey(dt);
+  var dayProjects=S.projects.filter(function(p){return p.publishDate===k});
+  cells+='<div class="pub-day'+(dt.getMonth()!==mo?" other":"")+(k===todayK?" today":"")+'">'
+  +'<span class="num">'+dt.getDate()+'</span>'
+  +dayProjects.map(function(p){
+    return '<button class="pub-chip'+(p.publishStatus==="已发"?" posted":"")+'"'
+    +' style="background:'+pillarColor(p.pillar)+'" data-act="proj-open" data-v="'+p.id+'"'
+    +' title="'+esc(p.title)+"（"+esc(p.kind)+(p.pillar?" · "+esc(p.pillar):"")+"，"+esc(p.publishStatus)+'）">'
+    +(p.publishStatus==="已发"?"✓ ":"")+esc(p.title)+'</button>';
+   }).join("")
+  +'</div>';
+ }
+ var upcoming=S.projects.filter(function(p){return p.publishDate&&p.publishStatus!=="已发"})
+  .sort(function(a,b){return a.publishDate<b.publishDate?-1:1}).slice(0,6);
+ var isThisMonth=y===new Date().getFullYear()&&mo===new Date().getMonth();
+ return '<h2 class="view-title serif-en">The Films<span class="zh">片子</span></h2>'
+ +'<p class="view-sub">发布日历：按目标发布日期排自己的片子，看节奏有没有断档、支柱分布均不均。和客户排期是两张独立月历。</p>'
+ +'<div class="spread" style="margin:18px 0 16px">'+projViewTabsHTML()
+ +'<button class="btn small" data-act="proj-new">＋ 新建片子</button></div>'
+ +'<div class="widget"><span class="tape"></span><div class="spread" style="margin-bottom:8px">'
+ +'<h3 class="wtitle">发布月历 <span class="en">publishing</span></h3>'
+ +'<div class="row"><button class="btn ghost small" data-act="pub-prev" aria-label="上个月">‹</button>'
+ +'<b class="serif-sc">'+y+' 年 '+(mo+1)+' 月</b>'
+ +'<button class="btn ghost small" data-act="pub-next" aria-label="下个月">›</button>'
+ +(isThisMonth?"":'<button class="btn ghost small" data-act="pub-today">回今天</button>')
+ +'</div></div>'
+ +'<div class="cal-head">'+["日","一","二","三","四","五","六"].map(function(d){return "<span>周"+d+"</span>"}).join("")+'</div>'
+ +'<div class="pubcal">'+cells+'</div>'
+ +'<div class="ord-legend">'+PROJ_PILLARS.map(function(pl){
+   return '<span><i style="background:'+pl[2]+'"></i>'+pl[0]+'</span>'}).join("")
+ +'<span>✓ = 已发布，点片名进详情</span></div></div>'
+ +'<div class="widget" style="margin-top:16px"><h3 class="wtitle">接下来要发的 <span class="en">up next</span></h3>'
+ +(upcoming.length?'<div style="margin-top:8px">'+upcoming.map(function(p){
+   return '<div class="checkitem"><span class="deadline-tag">'+esc(p.publishDate.slice(5).replace("-","/"))+'</span>'
+   +'<button class="ord-main" data-act="proj-open" data-v="'+p.id+'"><b class="serif-sc" style="font-size:14.5px">'+esc(p.title)+'</b>'
+   +' <span class="small mut">'+esc(p.kind)+(p.pillar?" · "+esc(p.pillar):"")+'</span></button></div>';
+  }).join("")+'</div>'
+  :'<p class="small mut" style="margin:10px 0 0;line-height:1.75">还没有排目标发布日期的片子。编辑一条片子填上日期，它就会出现在这张月历上。</p>')
+ +'</div>';
+}
+function addTopic(){
+ var titleEl=$("#topic-title");if(!titleEl)return;
+ var title=titleEl.value.trim();
+ if(!title){toast("先写选题一句话");titleEl.focus();return}
+ S.topics.unshift({id:uid(),title:title,source:$("#topic-source").value,
+  pillar:$("#topic-pillar").value,tags:$("#topic-tags").value.trim(),createdAt:Date.now()});
+ save();render();toast("选题存好了 ♡");
+ var again=$("#topic-title");if(again)again.focus();
+}
 function projById(id){return S.projects.filter(function(p){return p.id===id})[0]||null}
 function projStageIdx(p){
  for(var i=0;i<PROJ_STAGES.length;i++)if(!p.stageDone[PROJ_STAGES[i]])return i;
@@ -4736,20 +4973,29 @@ function stagePillsHTML(p){
 }
 function vProjects(){
  if(projId){var p=projById(projId);if(p)return vProjectDetail(p);projId=null}
+ if(projView==="topics")return vTopics();
+ if(projView==="cal")return vPubCal();
  var list=S.projects.slice().sort(function(a,b){
   if(projDone(a)!==projDone(b))return projDone(a)?1:-1;
-  var da=a.deadline||"9999",db=b.deadline||"9999";
+  var da=a.deadline||a.publishDate||"9999",db=b.deadline||b.publishDate||"9999";
   if(da!==db)return da<db?-1:1;
   return (b.updatedAt||0)-(a.updatedAt||0)});
  if(projFilter==="进行中")list=list.filter(function(p){return !projDone(p)});
  else if(projFilter==="已发布")list=list.filter(projDone);
+ if(projKindFilter!=="全部")list=list.filter(function(p){return p.kind===projKindFilter});
  var unused=favUnused().length;
  return '<h2 class="view-title serif-en">The Films<span class="zh">片子</span></h2>'
- +'<p class="view-sub">一条片子一个项目：参考灵感、素材、BGM、色卡都挂在这里，从选题一路勾到发布。</p>'
- +'<div class="spread" style="margin:18px 0 16px"><div class="tabs">'
+ +'<p class="view-sub">你自己的小红书账号：作品集证明手艺、账号内容涨粉。参考灵感、素材、BGM、色卡都挂在这里，从选题一路勾到发布再复盘。</p>'
+ +'<div class="spread" style="margin:18px 0 16px">'+projViewTabsHTML()
+ +'<button class="btn small" data-act="proj-new">＋ 新建片子</button></div>'
+ +pillarStatsHTML()
+ +'<div class="spread" style="margin:0 0 16px"><div class="chiprow">'
+ +["全部","作品集","账号内容"].map(function(k){
+   return '<button class="chip'+(projKindFilter===k?" on":"")+'" data-act="proj-kind" data-v="'+k+'">'+k+'</button>'}).join("")
+ +'</div><div class="tabs">'
  +["进行中","已发布","全部"].map(function(f){
    return '<button class="'+(projFilter===f?"on":"")+'" data-act="proj-filter" data-v="'+f+'">'+f+'</button>'}).join("")
- +'</div><button class="btn small" data-act="proj-new">＋ 新建片子</button></div>'
+ +'</div></div>'
  +(unused?'<div class="notice-box" style="margin:0 0 16px">♡ 收藏了还没用上的灵感有 <b>'+unused+'</b> 条。'
    +'<button class="btn ghost small" data-act="goto-unused" style="margin-left:8px">去看看</button></div>':"")
  +(list.length?'<div class="proj-grid">'+list.map(function(p){
@@ -4757,12 +5003,17 @@ function vProjects(){
    var dl=deadlineInfo(p),tasks=S.tasks.filter(function(t){return t.projectId===p.id});
    var left=tasks.filter(function(t){return !t.done}).length;
    return '<button class="proj-card" data-act="proj-open" data-v="'+p.id+'">'
-   +'<div class="spread"><span class="cattag">'+esc(p.type)+'</span>'
+   +'<div class="spread"><span class="row" style="gap:5px"><span class="cattag">'+esc(p.kind||"账号内容")+'</span>'
+   +'<span class="cattag">'+esc(p.type)+'</span>'
+   +(p.pillar?'<span class="cattag" style="background:'+pillarColor(p.pillar)+'">'+esc(p.pillar)+'</span>':"")+'</span>'
    +(dl?'<span class="deadline-tag '+dl.cls+'">'+dl.label+' · '+esc(p.deadline.slice(5).replace("-","/"))+'</span>'
-       :'<span class="deadline-tag">未定截止</span>')+'</div>'
+       :p.publishDate?'<span class="deadline-tag">'+(p.publishStatus==="已发"?"✓ 已发 ":"目标发布 ")+esc(p.publishDate.slice(5).replace("-","/"))+'</span>'
+       :'<span class="deadline-tag">未定日期</span>')+'</div>'
    +'<h3>'+esc(p.title)+'</h3>'
    +'<div class="small mut">'+(projDone(p)?"已发布 🎉":"进行到「"+PROJ_STAGES[projStageIdx(p)]+"」")
-   +' · 关联 '+p.refs.items.length+' 条参考'+(tasks.length?' · 任务剩 '+left+'/'+tasks.length:"")+'</div>'
+   +' · 关联 '+p.refs.items.length+' 条参考'+(tasks.length?' · 任务剩 '+left+'/'+tasks.length:"")
+   +(p.publishStatus==="已发"&&p.stats&&(p.stats.favs!==""||p.stats.dms!=="")
+     ?' · 收藏 '+(p.stats.favs||0)+' · 私信咨询 '+(p.stats.dms||0):"")+'</div>'
    +(refs.length?'<div class="proj-cover" style="margin-top:12px">'+refs.map(function(i){return imgTag(i,"")}).join("")+'</div>':"")
    +stagePillsHTML(p)
    +'<div class="bar" style="margin-top:12px"><i style="width:'+projPct(p)+'%"></i></div>'
@@ -4775,6 +5026,45 @@ function refCellHTML(i,p){
  return '<div class="ref-cell" data-act="open-item" data-v="'+i.id+'" role="button" tabindex="0" aria-label="'+esc(i.title)+'">'
   +cover+'<span class="rc-t">'+esc(i.title)+'</span>'
   +'<button class="rc-x" data-act="proj-unref" data-v="'+i.id+'" aria-label="从项目移除">×</button></div>';
+}
+function publishReviewHTML(p){
+ var st=p.stats||{likes:"",favs:"",comments:"",dms:"",date:""};
+ var likes=Number(st.likes)||0,favs=Number(st.favs)||0;
+ var favRate=likes>0?Math.round(favs/likes*100):null;
+ var titles=(p.titleOptions||"").split("\n").map(function(s){return s.trim()}).filter(Boolean);
+ function numField(id,label,val){
+  return '<div class="field"><label>'+label+'</label>'
+  +'<input class="input" id="'+id+'" type="number" min="0" step="1" inputmode="numeric" value="'+esc(val)+'"></div>';
+ }
+ return '<div class="widget" style="margin-top:16px"><div class="spread">'
+ +'<h3 class="wtitle">发布 <span class="en">publishing</span></h3>'
+ +'<button class="btn ghost small" data-act="proj-edit">编辑发布信息</button></div>'
+ +'<div class="row" style="margin-top:12px">'
+ +'<span class="status-pill '+(p.publishStatus==="已发"?"done":"work")+'">'+esc(p.publishStatus||"未发")+'</span>'
+ +(p.publishDate?'<span class="small">目标发布 <b>'+esc(p.publishDate)+'</b></span>':'<span class="small mut">还没定目标发布日期</span>')
+ +(p.publishLink?'<a class="sitelink" href="'+esc(p.publishLink)+'" target="_blank" rel="noopener">打开已发链接 ↗</a>':"")
+ +'</div>'
+ +(titles.length?'<p class="small mut" style="margin:13px 0 0">标题候选（关键词靠前，按客户会搜的词写）</p>'
+   +'<ol class="title-opts">'+titles.map(function(t){return "<li>"+esc(t)+"</li>"}).join("")+'</ol>'
+  :'<p class="small mut" style="margin:11px 0 0;line-height:1.75">标题候选还没写。编辑里一行写一个，发布前挑最像搜索词的那个。</p>')
+ +'</div>'
+ +'<div class="widget" style="margin-top:16px"><div class="spread">'
+ +'<h3 class="wtitle">数据复盘 <span class="en">review</span></h3>'
+ +(favRate!==null?'<span class="small mut">收藏 / 点赞 = <b style="color:var(--accent)">'+favRate+'%</b></span>':"")
+ +'</div>'
+ +'<p class="small mut" style="margin:8px 0 13px;line-height:1.75">发布后手动填。复盘先看收藏、评论和私信咨询，点赞只作参考。</p>'
+ +'<div class="review-grid">'
+ +numField("rv-likes","点赞",st.likes)
+ +numField("rv-favs","收藏",st.favs)
+ +numField("rv-comments","评论",st.comments)
+ +numField("rv-dms","私信咨询",st.dms)
+ +'<div class="field"><label>记录日期</label><input class="input" id="rv-date" type="date" value="'+esc(st.date||"")+'"></div>'
+ +'</div>'
+ +'<div class="field"><label>实验假设（一行：这条想测什么）</label>'
+ +'<input class="input" id="rv-hypothesis" placeholder="比如：标题带「美妆视频剪辑」会不会带来更多咨询" value="'+esc(p.hypothesis||"")+'"></div>'
+ +'<div class="field"><label>结论（一行：成立 / 不成立 / 看不出）</label>'
+ +'<input class="input" id="rv-conclusion" placeholder="比如：成立，收藏明显高于上一条，下次继续" value="'+esc(p.conclusion||"")+'"></div>'
+ +'<button class="btn small" data-act="proj-review-save">保存复盘</button></div>';
 }
 function vProjectDetail(p){
  var dl=deadlineInfo(p);
@@ -4795,7 +5085,9 @@ function vProjectDetail(p){
  return '<button class="btn ghost small" data-act="proj-back">‹ 全部片子</button>'
  +'<div class="spread" style="margin-top:14px;align-items:flex-start"><div>'
  +'<h2 class="serif-sc" style="margin:0;font-size:26px;line-height:1.35">'+esc(p.title)+'</h2>'
- +'<div class="row" style="margin-top:8px"><span class="cattag">'+esc(p.type)+'</span>'
+ +'<div class="row" style="margin-top:8px"><span class="cattag">'+esc(p.kind||"账号内容")+'</span>'
+ +'<span class="cattag">'+esc(p.type)+'</span>'
+ +(p.pillar?'<span class="cattag" style="background:'+pillarColor(p.pillar)+'">'+esc(p.pillar)+'</span>':"")
  +(dl?'<span class="deadline-tag '+dl.cls+'">'+dl.label+' · '+esc(p.deadline)+'</span>':'<span class="deadline-tag">未定截止日期</span>')
  +'<span class="small mut">'+(projDone(p)?"已发布 🎉":"进行到「"+PROJ_STAGES[projStageIdx(p)]+"」 · "+projPct(p)+"%")+'</span></div></div>'
  +'<span class="row"><button class="btn ghost small" data-act="proj-edit">编辑</button>'
@@ -4813,6 +5105,7 @@ function vProjectDetail(p){
  +'<div class="row" style="margin-top:12px"><input class="input" id="proj-task-input" placeholder="加一件任务，比如：粗剪第一版" style="flex:1;min-width:150px">'
  +'<input class="input" id="proj-task-due" type="date" value="'+dateKey(new Date())+'" aria-label="截止日期">'
  +'<button class="btn small" data-act="proj-task-add">＋ 添加</button></div></div>'
+ +publishReviewHTML(p)
  +refSection("参考灵感","references",insp,"insp","还没关联参考。把想学的排版、开头、封面挂进来，剪的时候不用到处翻。")
  +refSection("素材","materials",mat,"mat","贴纸、边框、空镜素材挂在这里，剪的时候随取随用。")
  +refSection("BGM / 声音","sound",sound,"sound","候选 BGM 和声音链接挂在这里，卡点参考也算。")
@@ -4841,6 +5134,9 @@ function vProjectDetail(p){
 function bindProjects(){
  var ti=$("#proj-task-input");
  if(ti)ti.addEventListener("keydown",function(e){if(e.key==="Enter")addProjTask()});
+ var tt=$("#topic-title");
+ if(tt)tt.addEventListener("keydown",function(e){if(e.key==="Enter")addTopic()});
+ bindSearch("#topic-search",function(){return topicSearch},function(v){topicSearch=v});
 }
 function addProjTask(){
  var p=projById(projId);if(!p)return;
@@ -4851,25 +5147,53 @@ function addProjTask(){
 }
 function projFormModal(p){
  var isNew=!p;
- p=p||{title:"",type:"Vlog",deadline:"",note:""};
+ p=p||{title:"",type:"Vlog",kind:"账号内容",pillar:"",deadline:"",note:"",
+  publishDate:"",publishStatus:"未发",publishLink:"",titleOptions:""};
  openModal('<h3 class="wtitle">'+(isNew?"新建片子":"编辑片子")+' <span class="en">film</span></h3>'
  +'<div class="field" style="margin-top:16px"><label>片名 / 选题</label><input class="input" id="pj-title" placeholder="比如：周末探店 Vlog" value="'+esc(p.title)+'"></div>'
+ +'<div class="field"><label>分型（作品集给客户看，账号内容涨粉）</label><div class="chiprow" id="pj-kind">'
+ +PROJ_KINDS.map(function(k){return '<button class="chip'+((p.kind||"账号内容")===k?" on":"")+'" data-pkind="'+k+'">'+k+'</button>'}).join("")+'</div></div>'
  +'<div class="field"><label>用途类型</label><div class="chiprow" id="pj-type">'
  +PROJ_TYPES.map(function(t){return '<button class="chip'+(p.type===t?" on":"")+'" data-ptype="'+t+'">'+t+'</button>'}).join("")+'</div></div>'
+ +'<div class="form2">'
+ +'<div class="field"><label>内容支柱</label><select class="input" id="pj-pillar"><option value="">未定</option>'
+ +PROJ_PILLARS.map(function(pl){return '<option'+(p.pillar===pl[0]?" selected":"")+'>'+pl[0]+'</option>'}).join("")+'</select></div>'
  +'<div class="field"><label>截止日期（可空）</label><input class="input" id="pj-deadline" type="date" value="'+esc(p.deadline||"")+'"></div>'
+ +'<div class="field"><label>目标发布日期（可空）</label><input class="input" id="pj-publish-date" type="date" value="'+esc(p.publishDate||"")+'"></div>'
+ +'<div class="field"><label>发布状态</label><select class="input" id="pj-publish-status">'
+ +["未发","已发"].map(function(s){return '<option'+((p.publishStatus||"未发")===s?" selected":"")+'>'+s+'</option>'}).join("")+'</select></div>'
+ +'</div>'
+ +'<div class="field"><label>已发链接（发了再填）</label><input class="input" id="pj-publish-link" placeholder="小红书笔记链接" value="'+esc(p.publishLink||"")+'"></div>'
+ +'<div class="field"><label>标题候选（一行一个，关键词靠前）</label><textarea class="input" id="pj-title-options" rows="3" placeholder="美妆视频剪辑避坑\n新手剪美妆别这样排字幕">'+esc(p.titleOptions||"")+'</textarea></div>'
  +'<div class="field"><label>备注</label><textarea class="input" id="pj-note" rows="2" placeholder="这条想做成什么样、发给谁看…">'+esc(p.note||"")+'</textarea></div>'
- +'<button class="btn" id="pj-save">'+(isNew?"建好了，开始挂参考":"保存")+'</button>');
+ +'<div class="row"><button class="btn" id="pj-save">'+(isNew?"建好了，开始挂参考":"保存")+'</button>'
+ +'<button class="btn ghost" data-act="modal-close">取消</button></div>');
+ var m=$(".modal");if(m)m.classList.add("wide");
  $$("#pj-type .chip").forEach(function(b){b.addEventListener("click",function(){
   $$("#pj-type .chip").forEach(function(x){x.classList.toggle("on",x===b)})})});
+ $$("#pj-kind .chip").forEach(function(b){b.addEventListener("click",function(){
+  $$("#pj-kind .chip").forEach(function(x){x.classList.toggle("on",x===b)})})});
  $("#pj-save").addEventListener("click",function(){
   var title=$("#pj-title").value.trim();if(!title){toast("先给片子起个名字");return}
-  var type=($("#pj-type .chip.on")||{}).getAttribute?$("#pj-type .chip.on").getAttribute("data-ptype"):"Vlog";
+  var typeEl=$("#pj-type .chip.on"),kindEl=$("#pj-kind .chip.on");
+  var fields={title:title,
+   type:typeEl?typeEl.getAttribute("data-ptype"):"Vlog",
+   kind:kindEl?kindEl.getAttribute("data-pkind"):"账号内容",
+   pillar:$("#pj-pillar").value,
+   deadline:$("#pj-deadline").value,
+   publishDate:$("#pj-publish-date").value,
+   publishStatus:$("#pj-publish-status").value,
+   publishLink:$("#pj-publish-link").value.trim(),
+   titleOptions:$("#pj-title-options").value.trim(),
+   note:$("#pj-note").value.trim(),updatedAt:Date.now()};
   if(isNew){
-   var np={id:uid(),title:title,type:type,deadline:$("#pj-deadline").value,note:$("#pj-note").value.trim(),
-    stageDone:{},refs:{items:[],palettes:[],symbols:[],prompts:[]},createdAt:Date.now(),updatedAt:Date.now()};
-   S.projects.unshift(np);projId=np.id;
+   var np={id:uid(),stageDone:{},refs:{items:[],palettes:[],symbols:[],prompts:[]},
+    stats:{likes:"",favs:"",comments:"",dms:"",date:""},hypothesis:"",conclusion:"",
+    createdAt:Date.now()};
+   Object.keys(fields).forEach(function(k){np[k]=fields[k]});
+   S.projects.unshift(np);projId=np.id;projView="list";
   }else{
-   p.title=title;p.type=type;p.deadline=$("#pj-deadline").value;p.note=$("#pj-note").value.trim();p.updatedAt=Date.now();
+   Object.keys(fields).forEach(function(k){p[k]=fields[k]});
   }
   save();closeModal();go("projects");toast(isNew?"片子立好了，关联参考开始拆":"片子信息更新了");
  });
@@ -4934,6 +5258,285 @@ function projPickModal(kind){
  $$("[data-pick-pal]").forEach(function(b){b.addEventListener("click",function(){toggle(p.refs.palettes,b.getAttribute("data-pick-pal"),b)})});
  $$("[data-pick-sym]").forEach(function(b){b.addEventListener("click",function(){toggle(p.refs.symbols,b.getAttribute("data-pick-sym"),b)})});
  $$("[data-pick-prompt]").forEach(function(b){b.addEventListener("click",function(){toggle(p.refs.prompts,b.getAttribute("data-pick-prompt"),b)})});
+}
+/* ============ 排期 / 客户订单（v9，与片子完全独立） ============ */
+var ORDER_STATUSES=["待收定金","制作中","已交客户看","修改中","已交付待尾款","已结清"];
+var ORDER_TYPES=["Vlog","美妆","好物","口播","其他"];
+var ORDER_COLORS=["#f6c9d8","#f9dfae","#c4dcf2","#cde8d2","#e3d3f2","#f6cfc0","#bfe6e0","#f2e3b8"];
+var ORDER_CHECK=["卡节拍","BGM 有起伏","删静态拖沓动作","字幕断句与数字间距","轨道对齐","双字幕 / emoji 尺寸适中",
+ "阴影模糊适中","视觉中心对齐","明暗 / 过曝检查","物品居中放大","特效音效同步","陌生人打码"];
+var ordView="cal",ordId=null;
+var ordCursor=new Date();ordCursor.setDate(1);
+function ordById(id){return (S.orders||[]).filter(function(o){return o.id===id})[0]||null}
+function ordColor(o){return ORDER_COLORS[((o.colorIdx||0)%ORDER_COLORS.length+ORDER_COLORS.length)%ORDER_COLORS.length]}
+function money(n){n=Number(n)||0;return "¥"+(Math.round(n*100)/100).toLocaleString("zh-CN")}
+function ordTail(o){return Math.max(0,(Number(o.price)||0)-(Number(o.deposit)||0))}
+function ordRange(o){
+ var a=dateKey(new Date(o.startAt)),b=dateKey(new Date(o.dueAt));
+ return a<=b?[a,b]:[b,a];
+}
+function ordCountdown(o){
+ if(o.status==="已结清")return{label:"已结清",cls:""};
+ var diff=o.dueAt-Date.now();
+ if(diff<0){
+  var h=Math.ceil(-diff/3600000);
+  return{label:"已逾期 "+(h>=48?Math.ceil(h/24)+" 天":h+" 小时"),cls:"over"};
+ }
+ if(diff<3600000)return{label:"还剩 "+Math.max(1,Math.ceil(diff/60000))+" 分钟",cls:"urgent"};
+ var hh=Math.ceil(diff/3600000);
+ return{label:"还剩 "+(hh>=168?Math.ceil(hh/24)+" 天":hh+" 小时"),cls:diff<6*3600000?"urgent":""};
+}
+function ordStatusCls(s){return s==="待收定金"?"wait":s==="已结清"?"done":"work"}
+function fmtDT(ts){
+ var d=new Date(ts);
+ return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+function toLocalInput(ts){
+ var d=new Date(ts);
+ function p2(n){return String(n).padStart(2,"0")}
+ return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+"T"+p2(d.getHours())+":"+p2(d.getMinutes());
+}
+function daysBetween(k1,k2){
+ return Math.round((new Date(k2+"T12:00:00")-new Date(k1+"T12:00:00"))/86400000);
+}
+function ordStatsHTML(){
+ var now=new Date(),mk=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+ var monthOrders=(S.orders||[]).filter(function(o){return dateKey(new Date(o.startAt)).slice(0,7)===mk});
+ var received=0;
+ monthOrders.forEach(function(o){
+  if(o.status!=="待收定金")received+=Number(o.deposit)||0;
+  if(o.status==="已结清")received+=ordTail(o);
+ });
+ var pending=(S.orders||[]).filter(function(o){return o.status==="已交付待尾款"})
+  .reduce(function(sum,o){return sum+ordTail(o)},0);
+ var active=(S.orders||[]).filter(function(o){return o.status!=="已结清"}).length;
+ return '<div class="ord-stats">'
+ +'<div class="ord-stat"><b>'+monthOrders.length+'</b><span>本月订单</span><span class="sub2 mut">进行中 '+active+' 单</span></div>'
+ +'<div class="ord-stat"><b>'+money(received)+'</b><span>本月已收</span><span class="sub2 mut">定金 + 尾款，按接单月计</span></div>'
+ +'<div class="ord-stat"><b>'+money(pending)+'</b><span>待收尾款</span><span class="sub2 mut">已交付、等客户结清</span></div>'
+ +'</div>';
+}
+function ordCalHTML(){
+ var y=ordCursor.getFullYear(),mo=ordCursor.getMonth();
+ var first=new Date(y,mo,1),offset=first.getDay(),days=new Date(y,mo+1,0).getDate();
+ var weeks=Math.ceil((offset+days)/7),todayK=dateKey(new Date()),html="";
+ for(var w=0;w<weeks;w++){
+  var weekStart=new Date(y,mo,1-offset+w*7),weekStartK=dateKey(weekStart);
+  var weekEndK=dateKey(new Date(y,mo,1-offset+w*7+6));
+  var cells="";
+  for(var i=0;i<7;i++){
+   var dt=new Date(y,mo,1-offset+w*7+i),k=dateKey(dt);
+   var busy=(S.orders||[]).filter(function(o){
+    if(o.status==="已结清")return false;
+    var r=ordRange(o);return r[0]<=k&&k<=r[1]}).length;
+   cells+='<div class="ord-day'+(dt.getMonth()!==mo?" other":"")+(k===todayK?" today":"")+(busy>=3?" busy":"")+'"'
+    +(busy?' title="这天有 '+busy+' 单在赶"':"")+'>'
+    +'<span class="num">'+dt.getDate()+'</span>'
+    +(busy>=3?'<span class="busy-tag">⚠ '+busy+' 单撞</span>':"")
+    +'</div>';
+  }
+  var segs=[];
+  (S.orders||[]).forEach(function(o){
+   var r=ordRange(o);
+   if(r[1]<weekStartK||r[0]>weekEndK)return;
+   segs.push({o:o,
+    sCol:r[0]<=weekStartK?0:daysBetween(weekStartK,r[0]),
+    eCol:r[1]>=weekEndK?6:daysBetween(weekStartK,r[1]),
+    contL:r[0]<weekStartK,contR:r[1]>weekEndK});
+  });
+  segs.sort(function(a,b){return a.sCol-b.sCol||(a.o.dueAt-b.o.dueAt)});
+  var lanes=[];
+  segs.forEach(function(sg){
+   var placed=false;
+   for(var li=0;li<lanes.length;li++){
+    var lane=lanes[li];
+    if(lane[lane.length-1].eCol<sg.sCol){lane.push(sg);placed=true;break}
+   }
+   if(!placed)lanes.push([sg]);
+  });
+  html+='<div class="ord-week"><div class="ord-days">'+cells+'</div>'
+   +lanes.map(function(lane){
+     return '<div class="ord-lane">'+lane.map(function(sg){
+      var o=sg.o,cd=ordCountdown(o);
+      return '<button class="ord-tape'+(sg.contL?" cont-l":"")+(sg.contR?" cont-r":"")
+       +(o.status==="待收定金"?" waiting":"")+(o.status==="已结清"?" settled":"")+'"'
+       +' style="grid-column:'+(sg.sCol+1)+" / "+(sg.eCol+2)+';background-color:'+ordColor(o)+'"'
+       +' data-act="ord-open" data-v="'+o.id+'"'
+       +' title="'+esc(o.client)+" · "+esc(o.title)+"（"+esc(o.status)+"，"+cd.label+'）">'
+       +'<span>'+(sg.contL?"‹ ":"")+esc(o.client)
+       +(o.title&&sg.eCol-sg.sCol>=1?" · "+esc(o.title):"")+(sg.contR?" ›":"")+'</span></button>';
+     }).join("")+'</div>';
+    }).join("")
+   +'</div>';
+ }
+ return '<div class="cal-head">'+["日","一","二","三","四","五","六"].map(function(d){return "<span>周"+d+"</span>"}).join("")+'</div>'
+ +html
+ +'<div class="ord-legend"><span><i></i>订单胶带（开始 → 交付）</span>'
+ +'<span><i class="wait"></i>虚线 = 待收定金，还没开工</span>'
+ +'<span><i class="busy-sw"></i>红框 = 一天 3 单以上，撞单了</span></div>';
+}
+function ordListHTML(){
+ var list=(S.orders||[]).slice().sort(function(a,b){
+  if((a.status==="已结清")!==(b.status==="已结清"))return a.status==="已结清"?1:-1;
+  return a.dueAt-b.dueAt});
+ if(!list.length)return '<div class="empty">还没有订单。点「新建订单」，把第一单排进来，月历上就会贴出胶带条。</div>';
+ return list.map(function(o){
+  var cd=ordCountdown(o),next=ORDER_STATUSES[ORDER_STATUSES.indexOf(o.status)+1];
+  return '<div class="ord-row"><span class="tape-dot" style="background-color:'+ordColor(o)+'"></span>'
+  +'<button class="ord-main" data-act="ord-open" data-v="'+o.id+'">'
+  +'<h3>'+esc(o.client)+(o.title?' <span class="mut" style="font-size:13px">· '+esc(o.title)+'</span>':"")+'</h3>'
+  +'<div class="small mut">'+esc(o.type)+' · '+fmtDT(o.startAt)+' 开始 → '+fmtDT(o.dueAt)+' 交付</div>'
+  +'<div class="small" style="margin-top:3px">报价 '+money(o.price)+' · 定金 '+money(o.deposit)+' · 尾款 '+money(ordTail(o))+'</div>'
+  +'</button>'
+  +'<span style="text-align:right;flex:none"><span class="status-pill '+ordStatusCls(o.status)+'">'+esc(o.status)+'</span>'
+  +'<span class="cd-tag '+cd.cls+'" style="display:block;margin-top:6px">'+cd.label+'</span>'
+  +(next?'<button class="btn ghost small" style="margin-top:7px" data-act="ord-advance" data-v="'+o.id+'">推进到'+next+'</button>':"")
+  +'</span></div>';
+ }).join("");
+}
+function vOrders(){
+ if(ordId){var cur=ordById(ordId);if(cur)return vOrderDetail(cur);ordId=null}
+ var isThisMonth=ordCursor.getFullYear()===new Date().getFullYear()&&ordCursor.getMonth()===new Date().getMonth();
+ return '<h2 class="view-title serif-en">Schedule<span class="zh">排期</span></h2>'
+ +'<p class="view-sub">客户订单单独排：先收定金再开工，交客户看后改，满意了收尾款。和「片子」互不关联。</p>'
+ +ordStatsHTML()
+ +'<div class="spread" style="margin:4px 0 14px"><div class="tabs">'
+ +[["cal","月历条带"],["list","订单清单"]].map(function(t){
+   return '<button class="'+(ordView===t[0]?"on":"")+'" data-act="ord-view" data-v="'+t[0]+'">'+t[1]+'</button>'}).join("")
+ +'</div><button class="btn small" data-act="ord-new">＋ 新建订单</button></div>'
+ +(ordView==="cal"
+  ?'<div class="widget"><span class="tape"></span><div class="spread" style="margin-bottom:8px">'
+   +'<h3 class="wtitle">订单月历 <span class="en">order tapes</span></h3>'
+   +'<div class="row"><button class="btn ghost small" data-act="ord-prev" aria-label="上个月">‹</button>'
+   +'<b class="serif-sc">'+ordCursor.getFullYear()+' 年 '+(ordCursor.getMonth()+1)+' 月</b>'
+   +'<button class="btn ghost small" data-act="ord-next" aria-label="下个月">›</button>'
+   +(isThisMonth?"":'<button class="btn ghost small" data-act="ord-today">回今天</button>')
+   +'</div></div>'
+   +ordCalHTML()
+   +((S.orders||[]).length?"":'<p class="small mut" style="margin:12px 0 0;line-height:1.75">还没有订单。新建一单，选好开始和交付时间，这里就会贴出一条跨天的彩色胶带。</p>')
+   +'</div>'
+  :'<div class="widget"><span class="tape"></span><h3 class="wtitle">订单清单 <span class="en">by deadline</span></h3>'
+   +'<div style="margin-top:6px">'+ordListHTML()+'</div></div>');
+}
+function vOrderDetail(o){
+ var cd=ordCountdown(o),idx=ORDER_STATUSES.indexOf(o.status),next=ORDER_STATUSES[idx+1];
+ var hours=Math.max(0,Math.round((o.dueAt-o.startAt)/3600000));
+ var doneCount=ORDER_CHECK.filter(function(_,i){return o.check&&o.check[i]}).length;
+ return '<button class="btn ghost small" data-act="ord-back">‹ 全部排期</button>'
+ +'<div class="spread" style="margin-top:14px;align-items:flex-start"><div style="min-width:0">'
+ +'<h2 class="serif-sc" style="margin:0;font-size:26px;line-height:1.35;overflow-wrap:anywhere">'+esc(o.client)
+ +(o.title?' <span class="mut" style="font-size:17px">· '+esc(o.title)+'</span>':"")+'</h2>'
+ +'<div class="row" style="margin-top:9px"><span class="cattag">'+esc(o.type)+'</span>'
+ +'<span class="status-pill '+ordStatusCls(o.status)+'">'+esc(o.status)+'</span>'
+ +'<span class="cd-tag '+cd.cls+'">'+cd.label+'</span></div></div>'
+ +'<span class="row"><button class="btn ghost small" data-act="ord-edit">编辑</button>'
+ +'<button class="btn ghost small" data-act="ord-del" style="color:var(--accent)">删除订单</button></span></div>'
+ +'<div class="widget" style="margin-top:16px"><span class="tape"></span>'
+ +'<div class="spread"><h3 class="wtitle">进度与收款 <span class="en">status</span></h3>'
+ +(next?'<button class="btn small" data-act="ord-advance" data-v="'+o.id+'">推进到「'+next+'」→</button>'
+       :'<span class="small" style="color:#3d7a4a;font-weight:700">🎉 这一单结清了</span>')
+ +'</div>'
+ +'<div class="stage-row" style="margin-top:14px">'+ORDER_STATUSES.map(function(s,i){
+   return '<span class="stage-pill'+(i<idx?" done":i===idx?" now":"")+'">'+(i<idx?"✓ ":"")+s+'</span>'}).join("")+'</div>'
+ +'<div class="row" style="margin-top:14px"><label class="small mut" for="ord-status-select">手动改状态</label>'
+ +'<select class="input" id="ord-status-select">'+ORDER_STATUSES.map(function(s){
+   return '<option'+(s===o.status?" selected":"")+'>'+s+'</option>'}).join("")+'</select>'
+ +(o.status==="待收定金"?'<span class="small" style="color:#a35b12">定金到账再推进到「制作中」，月历胶带会从虚线变实心。</span>':"")
+ +'</div>'
+ +'<div class="ord-info">'
+ +'<div class="stat-box"><b>'+fmtDT(o.startAt)+'</b><span>开始时间</span></div>'
+ +'<div class="stat-box"><b>'+fmtDT(o.dueAt)+'</b><span>交付时间 · 周期约 '+hours+' 小时</span></div>'
+ +'<div class="stat-box"><b>'+money(o.price)+'</b><span>报价</span></div>'
+ +'<div class="stat-box"><b>'+money(o.deposit)+'</b><span>定金'+(o.status==="待收定金"?"（未收）":"（已收）")+'</span></div>'
+ +'<div class="stat-box"><b>'+money(ordTail(o))+'</b><span>尾款'+(o.status==="已结清"?"（已收）":o.status==="已交付待尾款"?"（待收）":"")+'</span></div>'
+ +'</div>'
+ +(o.note?'<p class="small" style="line-height:1.85;color:var(--dim);margin:14px 0 0;white-space:pre-wrap">'+esc(o.note)+'</p>':"")
+ +'</div>'
+ +'<div class="widget" style="margin-top:16px"><div class="spread"><h3 class="wtitle">交付前检查 <span class="en">final check</span></h3>'
+ +'<span class="small mut">'+doneCount+' / '+ORDER_CHECK.length+'</span></div>'
+ +'<p class="small mut" style="margin:8px 0 4px;line-height:1.7">按你的错题集整理的：交客户看之前逐项过一遍，勾选会跟着订单保存。</p>'
+ +'<div class="ord-check-grid">'+ORDER_CHECK.map(function(label,i){
+   var done=!!(o.check&&o.check[i]);
+   return '<div class="checkitem"><button class="tick'+(done?" done":"")+'" data-act="ord-check" data-v="'+i+'" aria-label="'+esc(label)+'">'+(done?"✓":"")+'</button>'
+   +'<span style="flex:1" class="'+(done?"done-txt":"")+'" data-act="ord-check" data-v="'+i+'">'+esc(label)+'</span></div>';
+  }).join("")+'</div>'
+ +'<div class="bar" style="margin-top:12px"><i style="width:'+Math.round(doneCount/ORDER_CHECK.length*100)+'%"></i></div>'
+ +(doneCount===ORDER_CHECK.length?'<p class="small" style="color:#3d7a4a;font-weight:700;margin:11px 0 0">✓ 全部过完，可以交客户看了</p>':"")
+ +'</div>';
+}
+function bindOrders(){
+ var sel=$("#ord-status-select");
+ if(sel)sel.addEventListener("change",function(){
+  var o=ordById(ordId);if(!o)return;
+  o.status=sel.value;o.updatedAt=Date.now();save();render();
+  toast("状态改成「"+o.status+"」");
+ });
+}
+function advanceOrder(o,el){
+ var idx=ORDER_STATUSES.indexOf(o.status),next=ORDER_STATUSES[idx+1];
+ if(!next)return;
+ o.status=next;o.updatedAt=Date.now();save();render();
+ if(next==="已结清"){if(el)burstAt(el,["✦","♡","🎉"]);toast("🎉 《"+o.client+"》结清了，尾款 "+money(ordTail(o))+" 到账")}
+ else if(next==="制作中")toast("定金到账，开工！还剩时间看倒计时");
+ else toast("推进到「"+next+"」了");
+}
+function orderFormModal(o){
+ var isNew=!o,now=Date.now();
+ o=o||{client:"",title:"",type:"Vlog",startAt:now,dueAt:now+48*3600000,price:"",deposit:"",note:"",status:"待收定金"};
+ openModal('<h3 class="wtitle">'+(isNew?"新建订单":"编辑订单")+' <span class="en">order</span></h3>'
+ +'<div class="form2" style="margin-top:16px">'
+ +'<div class="field"><label>客户名</label><input class="input" id="od-client" placeholder="只记名字就行" value="'+esc(o.client)+'"></div>'
+ +'<div class="field"><label>片子名</label><input class="input" id="od-title" placeholder="比如：探店 Vlog 一条" value="'+esc(o.title)+'"></div>'
+ +'<div class="field"><label>类型</label><select class="input" id="od-type">'
+ +ORDER_TYPES.map(function(t){return '<option'+(t===o.type?" selected":"")+'>'+t+'</option>'}).join("")+'</select></div>'
+ +'<div class="field"><label>状态</label><select class="input" id="od-status">'
+ +ORDER_STATUSES.map(function(s){return '<option'+(s===o.status?" selected":"")+'>'+s+'</option>'}).join("")+'</select></div>'
+ +'<div class="field"><label>开始时间</label><input class="input" id="od-start" type="datetime-local" value="'+toLocalInput(o.startAt)+'"></div>'
+ +'<div class="field"><label>交付时间</label><input class="input" id="od-due" type="datetime-local" value="'+toLocalInput(o.dueAt)+'"></div>'
+ +'</div>'
+ +'<div class="row" style="margin:-4px 0 13px"><span class="small mut">交付周期快捷：</span>'
+ +[24,48,72].map(function(h){return '<button class="chip" data-od-hours="'+h+'">'+h+' 小时</button>'}).join("")
+ +'<span class="small mut">按开始时间往后推，也可以直接改交付时间</span></div>'
+ +'<div class="form2">'
+ +'<div class="field"><label>报价（元）</label><input class="input" id="od-price" type="number" min="0" step="any" inputmode="decimal" placeholder="比如 300" value="'+esc(o.price)+'"></div>'
+ +'<div class="field"><label>定金金额（元）</label><input class="input" id="od-deposit" type="number" min="0" step="any" inputmode="decimal" placeholder="先收定金再开工" value="'+esc(o.deposit)+'"></div>'
+ +'</div>'
+ +'<div class="field"><label>备注</label><textarea class="input" id="od-note" rows="2" placeholder="客户的要求、素材在哪、免费修改次数…">'+esc(o.note||"")+'</textarea></div>'
+ +'<div class="row"><button class="btn" id="od-save">'+(isNew?"排进月历":"保存订单")+'</button>'
+ +'<button class="btn ghost" data-act="modal-close">取消</button></div>');
+ var m=$(".modal");if(m)m.classList.add("wide");
+ $$("[data-od-hours]").forEach(function(b){b.addEventListener("click",function(){
+  var start=new Date($("#od-start").value).getTime();
+  if(isNaN(start)){toast("先填开始时间");return}
+  $("#od-due").value=toLocalInput(start+Number(b.getAttribute("data-od-hours"))*3600000);
+  $$("[data-od-hours]").forEach(function(x){x.classList.toggle("on",x===b)});
+ })});
+ $("#od-save").addEventListener("click",function(){
+  var client=$("#od-client").value.trim();
+  if(!client){toast("先填客户名");$("#od-client").focus();return}
+  var startAt=new Date($("#od-start").value).getTime();
+  var dueAt=new Date($("#od-due").value).getTime();
+  if(isNaN(startAt)||isNaN(dueAt)){toast("开始和交付时间都要填");return}
+  if(dueAt<startAt){toast("交付时间比开始时间还早，检查一下");return}
+  var price=Math.max(0,Number($("#od-price").value)||0);
+  var deposit=Math.max(0,Number($("#od-deposit").value)||0);
+  if(price>0&&deposit>price){toast("定金比报价还高，检查一下数字");return}
+  var fields={client:client,title:$("#od-title").value.trim(),type:$("#od-type").value,
+   status:$("#od-status").value,startAt:startAt,dueAt:dueAt,price:price,deposit:deposit,
+   note:$("#od-note").value.trim(),updatedAt:Date.now()};
+  if(isNew){
+   var maxColor=(S.orders||[]).reduce(function(mx,x){return Math.max(mx,x.colorIdx||0)},-1);
+   var no={id:uid(),colorIdx:maxColor+1,check:{},createdAt:Date.now()};
+   Object.keys(fields).forEach(function(k){no[k]=fields[k]});
+   S.orders.unshift(no);ordId=no.id;
+  }else{
+   Object.keys(fields).forEach(function(k){o[k]=fields[k]});
+   ordId=o.id;
+  }
+  ordCursor=new Date(startAt);ordCursor.setDate(1);
+  save();closeModal();go("orders");
+  toast(isNew?"订单排好了，胶带贴上月历了 ♡":"订单更新了");
+ });
 }
 /* ============ 统一任务（今日 / 计划 / 项目同一套数据） ============ */
 function dueInfo(t){
@@ -5358,7 +5961,67 @@ document.addEventListener("click",function(e){
     if(libUse===v)libUse="全部";
    });
  }
+ /* orders 排期 */
+ else if(act==="ord-view"){ordView=v;render()}
+ else if(act==="ord-prev"){ordCursor.setMonth(ordCursor.getMonth()-1);render()}
+ else if(act==="ord-next"){ordCursor.setMonth(ordCursor.getMonth()+1);render()}
+ else if(act==="ord-today"){ordCursor=new Date();ordCursor.setDate(1);render()}
+ else if(act==="ord-new")orderFormModal(null);
+ else if(act==="ord-open"){ordId=v;go("orders")}
+ else if(act==="ord-back"){ordId=null;render();window.scrollTo({top:0})}
+ else if(act==="ord-edit"){var oe=ordById(ordId);if(oe)orderFormModal(oe)}
+ else if(act==="ord-advance"){var oa=ordById(v);if(oa)advanceOrder(oa,el)}
+ else if(act==="ord-check"){
+  var oc=ordById(ordId);if(!oc)return;
+  if(!oc.check)oc.check={};
+  oc.check[v]=!oc.check[v];oc.updatedAt=Date.now();save();render();
+  var doneN=ORDER_CHECK.filter(function(_,i){return oc.check[i]}).length;
+  if(doneN===ORDER_CHECK.length){burstAt(el,["✦","✓","♡"]);toast("✓ 检查清单全过，可以交客户看了")}
+ }
+ else if(act==="ord-del"){
+  var od=ordById(ordId);if(!od)return;
+  confirmModal("删除订单「"+od.client+(od.title?" · "+od.title:"")+"」？",
+   "这单的排期、收款记录和检查清单会一起删掉。删完 6 秒内可以撤销。",
+   "删除订单",function(){
+    deleteWithUndo("订单「"+od.client+"」删掉了",function(){
+     S.orders=S.orders.filter(function(x){return x.id!==od.id});
+     ordId=null;
+    });
+   });
+ }
  /* projects */
+ else if(act==="proj-view"){projView=v;render()}
+ else if(act==="proj-kind"){projKindFilter=v;render()}
+ else if(act==="topic-add")addTopic();
+ else if(act==="topic-del"){
+  deleteWithUndo("选题删掉了",function(){S.topics=S.topics.filter(function(t){return t.id!==v})});
+ }
+ else if(act==="topic-launch"){
+  var tp=(S.topics||[]).filter(function(t){return t.id===v})[0];if(!tp)return;
+  var launched={id:uid(),title:tp.title,type:"Vlog",kind:"账号内容",pillar:tp.pillar||"",
+   deadline:"",note:"选题来源："+(tp.source||"自己想")+(tp.tags?" · 标签："+tp.tags:""),
+   publishDate:"",publishStatus:"未发",publishLink:"",titleOptions:"",
+   stats:{likes:"",favs:"",comments:"",dms:"",date:""},hypothesis:"",conclusion:"",
+   stageDone:{},refs:{items:[],palettes:[],symbols:[],prompts:[]},
+   createdAt:Date.now(),updatedAt:Date.now()};
+  S.projects.unshift(launched);
+  S.topics=S.topics.filter(function(t){return t.id!==tp.id});
+  projId=launched.id;projView="list";
+  save();go("projects");toast("「"+tp.title+"」立项成片子了，开始拆吧 ♡");
+ }
+ else if(act==="pub-prev"){pubCursor.setMonth(pubCursor.getMonth()-1);render()}
+ else if(act==="pub-next"){pubCursor.setMonth(pubCursor.getMonth()+1);render()}
+ else if(act==="pub-today"){pubCursor=new Date();pubCursor.setDate(1);render()}
+ else if(act==="proj-review-save"){
+  var pr=projById(projId);if(!pr)return;
+  if(!pr.stats)pr.stats={likes:"",favs:"",comments:"",dms:"",date:""};
+  pr.stats.likes=$("#rv-likes").value;pr.stats.favs=$("#rv-favs").value;
+  pr.stats.comments=$("#rv-comments").value;pr.stats.dms=$("#rv-dms").value;
+  pr.stats.date=$("#rv-date").value;
+  pr.hypothesis=$("#rv-hypothesis").value.trim();
+  pr.conclusion=$("#rv-conclusion").value.trim();
+  pr.updatedAt=Date.now();save();render();toast("复盘记下了 ♡");
+ }
  else if(act==="proj-filter"){projFilter=v;render()}
  else if(act==="proj-new")projFormModal(null);
  else if(act==="proj-open"){projId=v;go("projects")}

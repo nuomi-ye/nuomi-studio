@@ -1822,7 +1822,10 @@ function blobToDataURL(blob,cb){
  r.readAsDataURL(blob);
 }
 function makeThumbBlob(srcUrl,cb){
- var img=new Image();
+ var img=new Image(),done=false;
+ function finish(v){if(done)return;done=true;clearTimeout(timer);cb(v)}
+ /* 解码卡住也不能让整次同步永远等下去 */
+ var timer=setTimeout(function(){finish(null)},10000);
  img.onload=function(){
   try{
    var scale=Math.min(1,560/Math.max(img.width,img.height));
@@ -1830,11 +1833,11 @@ function makeThumbBlob(srcUrl,cb){
    cv.width=Math.max(1,Math.round(img.width*scale));
    cv.height=Math.max(1,Math.round(img.height*scale));
    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
-   if(cv.toBlob)cv.toBlob(function(b){cb(b||null)},"image/jpeg",0.72);
-   else cb(dataURLtoBlob(cv.toDataURL("image/jpeg",0.72)));
-  }catch(e){cb(null)}
+   if(cv.toBlob)cv.toBlob(function(b){finish(b||null)},"image/jpeg",0.72);
+   else finish(dataURLtoBlob(cv.toDataURL("image/jpeg",0.72)));
+  }catch(e){finish(null)}
  };
- img.onerror=function(){cb(null)};
+ img.onerror=function(){finish(null)};
  img.src=srcUrl;
 }
 function registerImage(id,blob,thumbBlob){
@@ -1995,6 +1998,7 @@ function gcOrphanImages(force,recs){
  function run(list){
   var refs=referencedImgIds(S),now=Date.now();
   list.forEach(function(r){
+   if(typeof r.id==="string"&&r.id.indexOf("__")===0)return;/* 同步备份等系统记录不回收 */
    if(!refs[r.id]&&(force||!r.createdAt||now-r.createdAt>86400000)){
     idbDelete(r.id);
     if(imgReg[r.id]){try{URL.revokeObjectURL(imgReg[r.id].url)}catch(e){}delete imgReg[r.id]}
@@ -2043,7 +2047,9 @@ function initStorage(){
    navigator.storage.persist().catch(function(){});
   }
   idbGetAll(function(recs){
-   recs.forEach(function(r){if(r.blob)registerImage(r.id,r.blob,r.thumb||null)});
+   recs.forEach(function(r){
+    if(r.blob&&!(typeof r.id==="string"&&r.id.indexOf("__")===0))
+     registerImage(r.id,r.blob,r.thumb||null)});
    rehydrateImages();
    /* 旧版 dataURL 图片自动迁移进图片库；全部成功才改写本地记录，失败保留原图 */
    var pending={};
@@ -2151,19 +2157,26 @@ function doImport(state,images,overwrite,opts){
  var ids=Object.keys(images||{});
  function ingestImages(done){
   if(!ids.length){done();return}
-  var left=ids.length;
-  ids.forEach(function(id){
-   var rec=images[id];
-   if(!rec||!rec.data){if(--left===0)done();return}
+  /* 限并发 4 张：几十张图同时解码在手机上容易爆内存、页面被系统回收，
+     同步就永远完不成；本机已有同 id 同大小的图直接跳过，重复拉取很快 */
+  var idx=0,left=ids.length;
+  function step(){
+   if(idx>=ids.length)return;
+   var id=ids[idx++],rec=images[id];
+   function next(){if(--left===0)done();else step()}
+   if(!rec||!rec.data){next();return}
+   if(imgReg[id]&&imgReg[id].blob&&rec.bytes&&imgReg[id].blob.size===rec.bytes){
+    next();return}
    var blob;
-   try{blob=dataURLtoBlob(rec.data)}catch(e){if(--left===0)done();return}
+   try{blob=dataURLtoBlob(rec.data)}catch(e){next();return}
    makeThumbBlob(rec.data,function(thumb){
     idbPut({id:id,blob:blob,thumb:thumb,bytes:blob.size,type:blob.type,createdAt:Date.now()},function(){
      registerImage(id,blob,thumb);
-     if(--left===0)done();
+     next();
     });
    });
-  });
+  }
+  for(var w=0;w<Math.min(4,ids.length);w++)step();
  }
  ingestImages(function(){
   ensureDefaults(state);
@@ -2181,11 +2194,11 @@ function doImport(state,images,overwrite,opts){
     S=state;boardIdx=0;selItem=null;libFilters={insp:newLibFilter(),mat:newLibFilter()};projId=null;restorePomo();
     if(!S.skin)S.skin=keepSkin;
     rehydrateImages();
-    save();gcOrphanImages(true);
+    var saveOk=save();gcOrphanImages(true);
     if(opts.silent)render();
     else{go("today");toast("覆盖导入完成，数据已经换成备份里的了 ♡")}
     schedulePaletteBackfill();
-    if(opts.after)opts.after();
+    if(opts.after)opts.after(saveOk);
     return;
    }
    var added=0;
@@ -2237,12 +2250,12 @@ function doImport(state,images,overwrite,opts){
    if(state.settings&&state.settings.lastBackupAt>S.settings.lastBackupAt)
     S.settings.lastBackupAt=state.settings.lastBackupAt;
    rehydrateImages();
-   save();
+   var saveOk2=save();
    if(opts.silent)render();
    else{go("library");
     toast("合并完成：补进来 "+added+" 条（灵感/素材新增 "+(S.items.length-beforeItems)+" 条）♡")}
    schedulePaletteBackfill();
-   if(opts.after)opts.after();
+   if(opts.after)opts.after(saveOk2);
   }
   if(!urls.length){apply();return}
   var left=urls.length;
@@ -2265,11 +2278,15 @@ var SB_ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZi
 var SYNC_SESSION_KEY="nuomi-studio-sync-session-v1";
 var SYNC_META_KEY="nuomi-studio-sync-meta-v1";
 var syncSession=null;
-var syncMeta={localUpdatedAt:0,syncedUpdatedAt:0,lastSyncAt:0,email:"",userId:""};
+var syncMeta={localUpdatedAt:0,syncedUpdatedAt:0,lastSyncAt:0,email:"",userId:"",
+ cloudItems:-1,cloudBoards:-1,cloudUpdatedAt:0,lastCheckAt:0,
+ lastError:"",lastErrorAt:0,hasLocalBackup:0};
 var syncState="idle"; /* idle | syncing | error */
 var syncError="",syncBusy=false,syncQueued=false,syncDeferred=false,syncApplying=false;
 var syncTimer=null,syncLastCheck=0,syncSending=false,syncUiMsg="",syncRefreshPromise=null;
 var syncJustLoggedIn=false,syncHashError="";
+var syncRetryCount=0,syncRetryTimer=null,syncLastSnapshot=null;
+var SYNC_BACKUP_ID="__sync_local_backup__";
 var lastPersistStr=null;
 function syncFingerprint(){
  /* 番茄钟状态（剩余秒数等）不算数据变更，避免切后台保存时把旧数据推上云 */
@@ -2282,10 +2299,14 @@ function syncLoadLocal(){
  try{var m=localStorage.getItem(SYNC_META_KEY);
   if(m){var o=JSON.parse(m);if(o&&typeof o==="object")syncMeta=o}}catch(e){}
  if(!syncMeta||typeof syncMeta!=="object")syncMeta={};
- ["localUpdatedAt","syncedUpdatedAt","lastSyncAt"].forEach(function(k){
+ ["localUpdatedAt","syncedUpdatedAt","lastSyncAt","cloudUpdatedAt",
+  "lastCheckAt","lastErrorAt","hasLocalBackup"].forEach(function(k){
   if(typeof syncMeta[k]!=="number")syncMeta[k]=0});
+ ["cloudItems","cloudBoards"].forEach(function(k){
+  if(typeof syncMeta[k]!=="number")syncMeta[k]=-1});
  if(typeof syncMeta.email!=="string")syncMeta.email="";
  if(typeof syncMeta.userId!=="string")syncMeta.userId="";
+ if(typeof syncMeta.lastError!=="string")syncMeta.lastError="";
 }
 function syncPersistSession(){
  try{
@@ -2347,11 +2368,42 @@ function syncFmtTime(ts){
 }
 function syncStatusText(){
  if(!syncLoggedIn())return syncUiMsg||"";
- if(syncState==="syncing")return "同步中…";
- if(syncState==="error")return "同步失败，稍后自动重试"+(syncError?"（"+syncError+"）":"");
+ if(syncState==="syncing")return "同步中…（图片多时要等一会儿）";
+ if(syncState==="error")return "同步失败，会自动重试"+(syncError?"："+syncError:"");
  if(syncDirty())return "有改动，马上同步…";
+ if(syncMeta.lastErrorAt&&syncMeta.lastErrorAt>(syncMeta.lastSyncAt||0))
+  return "上次同步失败："+(syncMeta.lastError||"网络不通")+"，点「立即同步」重试";
  if(syncMeta.lastSyncAt)return "已同步 · 上次同步 "+syncFmtTime(syncMeta.lastSyncAt);
  return "已登录，等待首次同步";
+}
+function syncCountsOf(state){
+ state=state||{};
+ var items=Array.isArray(state.items)?state.items:[];
+ return {items:items.length,
+  insp:items.filter(function(i){return i.lib!=="mat"}).length,
+  mat:items.filter(function(i){return i.lib==="mat"}).length,
+  boards:Array.isArray(state.boards)?state.boards.length:0};
+}
+function syncCountsHTML(){
+ var lc=syncCountsOf(S);
+ var local="本机：灵感 "+lc.insp+" 条 · 素材 "+lc.mat+" 条 · 灵感板 "+lc.boards+" 张";
+ var cloud;
+ if(syncMeta.cloudItems<0)cloud="云端：还没查到，点「立即同步」看看";
+ else cloud="云端：灵感/素材共 "+syncMeta.cloudItems+" 条 · 灵感板 "
+  +Math.max(0,syncMeta.cloudBoards)+" 张"
+  +(syncMeta.cloudUpdatedAt?"（云端更新于 "+syncFmtTime(syncMeta.cloudUpdatedAt)+"）":"");
+ return esc(local)+"<br>"+esc(cloud);
+}
+function syncHintText(){
+ if(!syncLoggedIn()||syncState==="syncing")return "";
+ var lc=syncCountsOf(S);
+ if(syncMeta.lastCheckAt&&syncMeta.cloudItems>=0&&syncMeta.cloudItems<=6&&lc.items<=6)
+  return "云端目前只有 "+syncMeta.cloudItems+" 条，看起来像示例数据。"
+   +"如果另一台设备已经有很多灵感，多半是两台登录的邮箱不一致——"
+   +"确认这台的邮箱和另一台完全一样，邮箱不同数据不会互通。";
+ if(syncMeta.lastCheckAt&&syncMeta.cloudItems>lc.items+2&&!syncDirty())
+  return "云端比本机多 "+(syncMeta.cloudItems-lc.items)+" 条，点「立即同步」或「从云端拉取」就能把它们拿下来。";
+ return "";
 }
 function syncDotClass(){
  if(syncState==="syncing")return "syncing";
@@ -2368,7 +2420,15 @@ function paintSyncUI(){
  if(dot){dot.className="sync-dot "+syncDotClass();dot.title="云同步："+syncStatusText()}
  var st=$("#sync-status");if(st)st.textContent=syncStatusText()
   ||"不用记密码：链接发到邮箱，点开就登录。";
- var btn=$("#sync-now-btn");if(btn)btn.disabled=syncState==="syncing";
+ var em=$("#sync-email-label");
+ if(em&&syncLoggedIn())em.textContent=(syncSession&&syncSession.email)||syncMeta.email||"已登录";
+ var cnt=$("#sync-counts");if(cnt)cnt.innerHTML=syncCountsHTML();
+ var hint=$("#sync-hint");
+ if(hint){var h=syncHintText();hint.textContent=h;hint.style.display=h?"":"none"}
+ var btn=$("#sync-now-btn");
+ if(btn){btn.disabled=syncState==="syncing";
+  btn.textContent=syncState==="syncing"?"同步中…":"立即同步"}
+ var pull=$("#sync-pull-btn");if(pull)pull.disabled=syncState==="syncing";
  var send=$("#sync-send-btn");
  if(send){send.disabled=syncSending;send.textContent=syncSending?"发送中…":"发送登录链接"}
 }
@@ -2385,13 +2445,18 @@ function syncWidgetHTML(){
   +fileWarn+'</div>';
  }
  var email=(syncSession&&syncSession.email)||syncMeta.email||"已登录";
+ var hint=syncHintText();
  return '<div class="widget" style="margin-top:16px"><h3 class="wtitle">云同步 <span class="en">cloud sync</span></h3>'
  +'<div class="spread" style="margin-top:10px"><span style="font-size:14px">'
  +'<span id="sync-dot" class="sync-dot '+syncDotClass()+'" style="margin:0 8px 0 0"></span>'
- +esc(email)+'</span>'
+ +'<span id="sync-email-label">'+esc(email)+'</span></span>'
  +'<span class="small mut" id="sync-status">'+esc(syncStatusText())+'</span></div>'
- +'<p class="small mut" style="margin:9px 0 0;line-height:1.75">手机和电脑登录同一个邮箱，改动会自动同步；离线时先存本地，联网后补上。</p>'
+ +'<p class="small mut" id="sync-counts" style="margin:9px 0 0;line-height:1.8">'+syncCountsHTML()+'</p>'
+ +'<div class="notice-box warn" id="sync-hint"'+(hint?"":' style="display:none"')+'>'+esc(hint)+'</div>'
+ +'<p class="small mut" style="margin:9px 0 0;line-height:1.75">手机和电脑登录同一个邮箱，改动会自动同步；离线时先存本地，联网后补上。两边条数对不上时，先点「立即同步」；还不行就「从云端拉取」，拉取前会自动备份本机数据，可以撤销。</p>'
  +'<div class="row" style="margin-top:13px"><button class="btn" id="sync-now-btn" data-act="sync-now">立即同步</button>'
+ +'<button class="btn ghost" id="sync-pull-btn" data-act="sync-pull">从云端拉取</button>'
+ +(syncMeta.hasLocalBackup?'<button class="btn ghost" data-act="sync-restore">恢复拉取前备份（'+esc(syncFmtTime(syncMeta.hasLocalBackup))+'）</button>':"")
  +'<button class="btn ghost" data-act="sync-logout">退出登录</button></div>'
  +'<div style="margin-top:15px;padding-top:13px;border-top:1.5px dashed var(--border)">'
  +'<div class="spread"><span style="font-size:14px;font-weight:700">连接剪辑趋势</span>'
@@ -2430,8 +2495,27 @@ function syncConnectCode(btn){
 }
 function syncErrMsg(res,data){
  if(res.status===429)return "发送太频繁，稍等一会儿";
+ if(res.status===413)return "数据太大推不上去，先在数据管理里压缩灵感库图片";
+ if(res.status===401||res.status===403)return "登录失效或没权限，退出后重新登录";
  var m=data&&(data.msg||data.message||data.error_description||data.error);
  return m?String(m):("HTTP "+res.status);
+}
+/* 所有同步请求都带超时：以前没超时，弱网下请求能挂很久，
+   syncBusy 一直占着，后面的同步全被排队吞掉，看起来就是「已登录但不同步」 */
+function fetchWithTimeout(url,opts,ms){
+ opts=opts||{};
+ if(!window.AbortController)return fetch(url,opts);
+ var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort()},ms||30000);
+ opts.signal=ctl.signal;
+ return fetch(url,opts).then(function(r){clearTimeout(timer);return r},
+  function(e){clearTimeout(timer);throw e});
+}
+function syncFriendlyError(e){
+ if(!e)return "网络不通";
+ if(e.name==="AbortError")return "网络超时，检查网络后点「立即同步」";
+ if(e.message==="Failed to fetch"||e.message==="Load failed")
+  return "网络不通（连不上云端），检查网络后重试";
+ return e.message||"网络不通";
 }
 function sendLoginLink(){
  if(syncSending)return;
@@ -2446,11 +2530,11 @@ function sendLoginLink(){
  var redirect=(host==="nuomi-studio.pages.dev"||host==="nuomi-ye.github.io")
   ?"https://"+host+window.location.pathname
   :"https://nuomi-studio.pages.dev/";
- fetch(SB_URL+"/auth/v1/otp?redirect_to="+encodeURIComponent(redirect),{
+ fetchWithTimeout(SB_URL+"/auth/v1/otp?redirect_to="+encodeURIComponent(redirect),{
   method:"POST",
   headers:{apikey:SB_ANON,"Content-Type":"application/json"},
   body:JSON.stringify({email:email,create_user:true})
- }).then(function(res){
+ },20000).then(function(res){
   return res.text().then(function(t){
    var data=null;try{data=JSON.parse(t)}catch(e){}
    if(!res.ok)throw new Error(syncErrMsg(res,data));
@@ -2458,7 +2542,7 @@ function sendLoginLink(){
    toast("登录链接发好了，去邮箱点开 ♡");
   });
  }).catch(function(e){
-  syncUiMsg="发送失败："+(e&&e.message?e.message:"网络不通")+"。稍后再试一次。";
+  syncUiMsg="发送失败："+syncFriendlyError(e)+"。稍后再试一次。";
   toast("登录链接没发出去，稍后再试");
  }).then(function(){syncSending=false;paintSyncUI()});
 }
@@ -2466,17 +2550,18 @@ function syncAuthError(){var e=new Error("登录已过期");e.syncAuth=true;retu
 function syncClearSession(expired){
  syncSession=null;syncPersistSession();
  syncState="idle";syncError="";clearTimeout(syncTimer);
+ clearTimeout(syncRetryTimer);syncRetryCount=0;
  if(expired)toast("登录过期了，重新发个链接登录吧");
  render();
 }
 function refreshSession(){
  if(syncRefreshPromise)return syncRefreshPromise;
  if(!syncSession||!syncSession.refresh_token)return Promise.reject(syncAuthError());
- syncRefreshPromise=fetch(SB_URL+"/auth/v1/token?grant_type=refresh_token",{
+ syncRefreshPromise=fetchWithTimeout(SB_URL+"/auth/v1/token?grant_type=refresh_token",{
   method:"POST",
   headers:{apikey:SB_ANON,"Content-Type":"application/json"},
   body:JSON.stringify({refresh_token:syncSession.refresh_token})
- }).then(function(res){
+ },20000).then(function(res){
   return res.text().then(function(t){
    var data=null;try{data=JSON.parse(t)}catch(e){}
    if(!res.ok){
@@ -2509,8 +2594,9 @@ function sbFetch(path,opts){
   var headers={apikey:SB_ANON,Authorization:"Bearer "+token};
   if(opts.body!==undefined)headers["Content-Type"]="application/json";
   if(opts.prefer)headers.Prefer=opts.prefer;
-  return fetch(SB_URL+path,{method:opts.method||"GET",headers:headers,
-   body:opts.body!==undefined?JSON.stringify(opts.body):undefined});
+  return fetchWithTimeout(SB_URL+path,{method:opts.method||"GET",headers:headers,
+   body:opts.body!==undefined?JSON.stringify(opts.body):undefined},
+   opts.timeout||60000);
  }
  return ensureFreshToken().then(function(token){
   return attempt(token).then(function(res){
@@ -2530,6 +2616,8 @@ function syncBindUser(id,email){
  if(syncMeta.userId&&syncMeta.userId!==id){
   /* 换了账号：旧同步基线作废，按首次登录处理，避免串数据 */
   syncMeta.syncedUpdatedAt=0;syncMeta.lastSyncAt=0;
+  syncMeta.cloudItems=-1;syncMeta.cloudBoards=-1;syncMeta.cloudUpdatedAt=0;
+  syncMeta.lastCheckAt=0;syncMeta.lastError="";syncMeta.lastErrorAt=0;
  }
  syncMeta.userId=id;
  if(email)syncMeta.email=email;
@@ -2557,22 +2645,73 @@ function waitStorageReady(){
   },150);
  });
 }
-/* 本地是否只有预置示例（首次登录时决定直接拉取还是合并） */
-function localHasRealContent(){
- var seedBoards={"Falling Mood":1,"Ballet Pink":1,"Lace & Pearls":1};
- if((S.trash||[]).length)return true;
- if((S.prompts||[]).length||(S.userSites||[]).length||(S.pinned||[]).length)return true;
- if(Object.keys(S.diary||{}).length||Object.keys(S.schedule||{}).length)return true;
- if(Object.keys(S.styleNotes||{}).length||Object.keys(S.focusStats||{}).length)return true;
- if((S.projects||[]).length>1)return true;
- if((S.orders||[]).length||(S.topics||[]).length)return true;
- var realItem=(S.items||[]).some(function(i){
-  return !!(i.imgId||i.link||(i.kind&&i.kind!=="img")||(i.src&&presetIndex(i.src)<0));
+/* 一份数据是否只有预置示例（首次登录时决定直接拉取还是合并）。
+   注意 ensureDefaults 会给新设备自动种上 9 个选题、默认话术、报价模板，
+   seedState 还带种子任务/便签/色卡——这些都不能算「真实数据」，
+   以前 topics 一有就判真实，新手机走了合并+整包回推，弱网下推失败
+   就卡在「已登录但数据没同步」。 */
+function stateHasRealContent(st){
+ st=st||{};
+ function isPresetSrc(src){
+  return typeof src==="string"&&(src.indexOf("preset:")===0||presetIndex(src)>=0)}
+ var seedBoards={"Falling Mood":3,"Ballet Pink":2,"Lace & Pearls":2};
+ var seedItemTitles={"邮票框＋粉夹子拼贴 · Falling Mood":1,"雪花芭蕾美妆拼贴 · 特写嵌图":1,
+  "蕾丝框首饰拼贴 · 浮雕肖像":1,"粉色邮票与唱机 · 梦幻复古":1,
+  "蕾丝邮票手账页 · 票根感":1,"极繁粉金拼贴 · 窗口叠窗口":1};
+ var seedTasks={"拆一条同赛道爆款的开头三秒":0,"给新封面套邮票框试一版":0,
+  "整理最近收集的配色":1,"拍周末 Vlog 的空镜素材":0,"剪美妆特写嵌图练习":0,
+  "好物合集托盘俯拍开场":1,"口播字幕排版复盘":0};
+ var seedNotes={"剪累了就歇一会儿，\n灵感不会跑掉 ♡":1,
+  "下一条想试：\n邮票框 + 花体字封面":1,"记得喝水，\n肩膀放松 ✿":1};
+ var seedTopics={"剪辑报价怎么定":1,"作品集怎么做":1,"客户沟通技巧":1,
+  "审美提升方法":1,"接单避坑":1,"我的剪辑流程":1,"封面排版拆解":1,
+  "口播包装技巧":1,"从0接单记录":1};
+ if((st.trash||[]).length)return true;
+ if((st.prompts||[]).length||(st.userSites||[]).length||(st.pinned||[]).length)return true;
+ if((st.promptFavs||[]).length||(st.symFavs||[]).length)return true;
+ if((st.checklist||[]).length)return true;
+ if(Object.keys(st.diary||{}).length||Object.keys(st.schedule||{}).length)return true;
+ if(Object.keys(st.styleNotes||{}).length||Object.keys(st.focusStats||{}).length)return true;
+ if(Object.keys(st.practiceDone||{}).length)return true;
+ if((st.orders||[]).length)return true;
+ if((st.topics||[]).some(function(t){
+  return !(t&&typeof t.id==="string"&&t.id.indexOf("seed-topic-")===0&&seedTopics[t.title]);
+ }))return true;
+ if((st.tasks||[]).some(function(t){
+  return !(t&&seedTasks.hasOwnProperty(t.text)&&!!t.done===!!seedTasks[t.text]);
+ }))return true;
+ if((st.notes||[]).some(function(n){return !(n&&seedNotes[n.text])}))return true;
+ if((st.palettes||[]).some(function(p){return !(p&&p.preset)}))return true;
+ if(st.countdown&&(st.countdown.date||(st.countdown.label
+   &&st.countdown.label!=="交第一条作品集视频")))return true;
+ if(st.quote&&((st.quote.updatedAt||0)>0
+   ||JSON.stringify(st.quote.prices)!==JSON.stringify(defaultQuote().prices)
+   ||st.quote.depositPct!==50||st.quote.freeRevisions!==2))return true;
+ if(Array.isArray(st.scripts)
+   &&JSON.stringify(st.scripts)!==JSON.stringify(defaultScripts()))return true;
+ var projects=st.projects||[];
+ if(projects.length>1)return true;
+ if(projects.length===1){
+  var p=projects[0];
+  if(p.title!=="周末 Vlog · 第一支作品集"||p.note||p.deadline||p.publishLink
+    ||(p.refs&&((p.refs.items||[]).length||(p.refs.palettes||[]).length
+      ||(p.refs.symbols||[]).length||(p.refs.prompts||[]).length)))return true;
+ }
+ var realItem=(st.items||[]).some(function(i){
+  if(!i)return false;
+  if(i.imgId||i.link||(i.kind&&i.kind!=="img"))return true;
+  if(i.src&&!isPresetSrc(i.src))return true;
+  return !seedItemTitles[i.title];
  });
  if(realItem)return true;
- if((S.boards||[]).length!==3)return true;
- return (S.boards||[]).some(function(b){return !seedBoards[b.name]});
+ var boards=st.boards||[];
+ if(boards.length!==3)return true;
+ return boards.some(function(b){
+  return !seedBoards.hasOwnProperty(b.name)
+   ||(b.items||[]).length!==seedBoards[b.name];
+ });
 }
+function localHasRealContent(){return stateHasRealContent(S)}
 function syncPush(cloudTs){
  return new Promise(function(resolve,reject){
   buildBackupPayload(function(payload,missing){
@@ -2580,7 +2719,7 @@ function syncPush(cloudTs){
     reject(new Error("有 "+missing+" 张图片读不出来，先导出备份检查"));return}
    var ts=syncMeta.localUpdatedAt>(cloudTs||0)?syncMeta.localUpdatedAt:Date.now();
    if(ts<=(cloudTs||0))ts=(cloudTs||0)+1;
-   sbFetch("/rest/v1/sync_state",{method:"POST",
+   sbFetch("/rest/v1/sync_state",{method:"POST",timeout:120000,
     prefer:"resolution=merge-duplicates,return=minimal",
     body:{user_id:syncSession.user_id,data:payload,
      updated_at:new Date(ts).toISOString()}})
@@ -2593,6 +2732,10 @@ function syncPush(cloudTs){
      syncMeta.syncedUpdatedAt=ts;
      if(syncMeta.localUpdatedAt<ts)syncMeta.localUpdatedAt=ts;
      syncMeta.lastSyncAt=Date.now();
+     var cc=syncCountsOf(S);
+     syncMeta.cloudItems=cc.items;syncMeta.cloudBoards=cc.boards;
+     syncMeta.cloudUpdatedAt=ts;syncMeta.lastCheckAt=Date.now();
+     syncMeta.lastError="";syncMeta.lastErrorAt=0;
      syncPersistMeta();
      resolve("pushed");
     });
@@ -2632,16 +2775,24 @@ function syncApplyRemote(row,merge){
   if(!state||!Array.isArray(state.items)){
    reject(new Error("云端数据格式不对"));return}
   var cloudTs=Date.parse(row.updated_at)||0;
+  var expectItems=state.items.length;
   if(merge)syncStripSeedDupes(state);
   syncApplying=true;
   try{
    doImport(state,(payload&&payload.images)||{},!merge,{silent:true,
-    after:function(){
+    after:function(saveOk){
      syncApplying=false;
+     /* 拉到了却没存进本机（空间不足等）时绝不能把基线标成已同步，
+        否则之后每次都判「已是最新」，数据永远拉不下来 */
+     if(saveOk===false||(!merge&&S.items.length!==expectItems)){
+      reject(new Error("数据拉到了但本机没存下（空间可能不足），清理后点「立即同步」"));
+      return;
+     }
      if(!merge){
       syncMeta.localUpdatedAt=cloudTs;
       syncMeta.syncedUpdatedAt=cloudTs;
       syncMeta.lastSyncAt=Date.now();
+      syncMeta.lastError="";syncMeta.lastErrorAt=0;
       syncPersistMeta();
      }
      resolve(cloudTs);
@@ -2649,58 +2800,186 @@ function syncApplyRemote(row,merge){
   }catch(e){syncApplying=false;reject(e)}
  });
 }
+/* 同步决策（纯函数，可单测）：
+   - 本机只有示例、云端有真实数据 → 直接拉取覆盖，不看时间戳基线
+     （基线被旧版本污染/新手机首登都靠这条自愈）
+   - 云端只有示例、本机有真实数据 → 直接推送，不合并示例
+   - 两边都真实：首次合并，之后按基线时间戳；时间戳说没变但条数
+     对不上（基线污染）时按条数多的方向补齐 */
+function syncDecide(o){
+ if(o.forcePull)return o.hasRow?"pull":"cloud-empty";
+ if(!o.hasRow)return o.localReal?"push":"push-seed";
+ if(!o.localReal&&o.cloudReal)return "pull";
+ if(!o.base){
+  if(!o.localReal)return "pull";
+  if(!o.cloudReal)return "push";
+  return "merge";
+ }
+ var cloudChanged=o.cloudTs>o.base,localChanged=!!o.localDirty;
+ if(cloudChanged&&localChanged)return "merge";
+ if(cloudChanged)return "pull";
+ if(localChanged)return "push";
+ if(o.cloudItems!==o.localItems)
+  return o.cloudItems>o.localItems?"pull":"merge";
+ return "uptodate";
+}
+/* 从云端拉取前把本机整包备份进图片库（不占 localStorage），可撤销/恢复 */
+function syncSaveLocalSnapshot(){
+ return new Promise(function(resolve){
+  buildBackupPayload(function(payload){
+   syncLastSnapshot=payload;
+   syncMeta.hasLocalBackup=Date.now();syncPersistMeta();
+   if(!idbDB){resolve(payload);return}
+   var blob;
+   try{blob=new Blob([JSON.stringify(payload)],{type:"application/json"})}
+   catch(e){resolve(payload);return}
+   idbPut({id:SYNC_BACKUP_ID,blob:blob,thumb:null,bytes:blob.size,
+    type:"application/json",createdAt:Date.now()},function(){resolve(payload)});
+  });
+ });
+}
+function syncRestoreSnapshot(){
+ function applyPayload(payload){
+  if(!payload||!payload.state||!Array.isArray(payload.state.items)){
+   toast("没找到拉取前的备份");return}
+  syncApplying=true;
+  doImport(payload.state,payload.images||{},true,{silent:true,
+   after:function(saveOk){
+    syncApplying=false;
+    if(saveOk===false){toast("恢复了但本机没存下，空间可能不足");return}
+    syncMeta.localUpdatedAt=Math.max(Date.now(),(syncMeta.syncedUpdatedAt||0)+1);
+    syncPersistMeta();render();paintSyncUI();
+    toast("已恢复到拉取前的数据，正在同步回云端 ♡");
+    if(syncLoggedIn())scheduleSync();
+   }});
+ }
+ if(syncLastSnapshot){applyPayload(syncLastSnapshot);return}
+ if(!idbDB){toast("没找到拉取前的备份");return}
+ try{
+  var req=idbDB.transaction("images","readonly").objectStore("images").get(SYNC_BACKUP_ID);
+  req.onsuccess=function(){
+   var rec=req.result;
+   if(!rec||!rec.blob){toast("没找到拉取前的备份");return}
+   var r=new FileReader();
+   r.onload=function(){
+    var payload=null;try{payload=JSON.parse(r.result)}catch(e){}
+    syncLastSnapshot=payload;applyPayload(payload);
+   };
+   r.onerror=function(){toast("备份读不出来")};
+   r.readAsText(rec.blob);
+  };
+  req.onerror=function(){toast("没找到拉取前的备份")};
+ }catch(e){toast("没找到拉取前的备份")}
+}
+function syncConfirmPull(){
+ if(!syncLoggedIn()){toast("先登录云同步");return}
+ if(syncBusy){toast("正在同步，等它完成再拉取");return}
+ var lc=syncCountsOf(S);
+ var cloudTxt=syncMeta.cloudItems>=0
+  ?"云端有 <b>"+syncMeta.cloudItems+"</b> 条灵感/素材、<b>"+Math.max(0,syncMeta.cloudBoards)+"</b> 张灵感板。"
+  :"云端条数还没查到，拉取时会先确认。";
+ openModal('<h3 class="wtitle">从云端拉取 <span class="en">pull</span></h3>'
+  +'<p class="small" style="line-height:1.85;color:var(--dim)">本机现在有灵感/素材 <b>'
+  +lc.items+'</b> 条、灵感板 <b>'+lc.boards+'</b> 张。'+cloudTxt+'</p>'
+  +'<div class="notice-box">拉取会用云端数据<b>覆盖</b>本机。覆盖前会自动把本机数据备份好，拉完可以点「撤销」或在云同步里「恢复拉取前备份」。</div>'
+  +'<div class="row" style="margin-top:16px"><button class="btn" id="sync-pull-yes">备份本机并拉取</button>'
+  +'<button class="btn ghost" data-act="modal-close">取消</button></div>');
+ $("#sync-pull-yes").addEventListener("click",function(){
+  closeModal();syncNow({manual:true,forcePull:true});
+ });
+}
+function scheduleSyncRetry(){
+ if(!syncLoggedIn())return;
+ clearTimeout(syncRetryTimer);
+ var delays=[8000,20000,45000,90000,180000];
+ var wait=delays[Math.min(syncRetryCount,delays.length-1)];
+ syncRetryCount++;
+ syncRetryTimer=setTimeout(function(){syncNow({reason:"retry"})},wait);
+}
 function syncNow(opts){
  opts=opts||{};
  if(!syncLoggedIn())return;
- if(syncBusy){if(opts.reason!=="focus")syncQueued=true;return}
+ if(syncBusy){if(opts.reason!=="focus")syncQueued=opts;return}
  if(!opts.manual&&$("#overlay")){syncDeferred=true;return}
  if(opts.reason==="focus"&&Date.now()-syncLastCheck<15000
    &&!syncDirty()&&syncState!=="error")return;
+ if(opts.manual){syncRetryCount=0;clearTimeout(syncRetryTimer)}
  syncBusy=true;syncState="syncing";syncError="";paintSyncUI();
  var outcome="";
  waitStorageReady()
  .then(function(){return ensureSyncUser()})
  .then(function(){
+  paintSyncUI();
   syncLastCheck=Date.now();
   return sbFetch("/rest/v1/sync_state?select=data,updated_at&user_id=eq."
-   +encodeURIComponent(syncSession.user_id)).then(sbJson);
+   +encodeURIComponent(syncSession.user_id),{timeout:90000}).then(sbJson);
  })
  .then(function(rows){
   var row=rows&&rows.length?rows[0]:null;
   var cloudTs=row?(Date.parse(row.updated_at)||0):0;
-  var base=syncMeta.syncedUpdatedAt||0;
-  if(!row){outcome="pushed";return syncPush(0)}
-  if(!base){
-   /* 这台设备第一次同步：本地只有示例就直接拉取，两边都有真实数据就合并 */
-   if(!localHasRealContent()){outcome="pulled";return syncApplyRemote(row,false)}
+  var cloudState=row&&row.data?row.data.state:null;
+  var cc=syncCountsOf(cloudState||{});
+  var lc=syncCountsOf(S);
+  syncMeta.cloudItems=row?cc.items:0;
+  syncMeta.cloudBoards=row?cc.boards:0;
+  syncMeta.cloudUpdatedAt=cloudTs;
+  syncMeta.lastCheckAt=Date.now();
+  syncPersistMeta();paintSyncUI();
+  var action=syncDecide({hasRow:!!row,base:syncMeta.syncedUpdatedAt||0,
+   cloudTs:cloudTs,localDirty:syncDirty(),
+   localReal:localHasRealContent(),
+   cloudReal:!!cloudState&&stateHasRealContent(cloudState),
+   cloudItems:cc.items,localItems:lc.items,forcePull:!!opts.forcePull});
+  if(action==="cloud-empty"){
+   outcome="cloud-empty";
+   var ce=new Error("云端还没有这个账号的数据，确认登录邮箱和另一台一致");
+   ce.syncNoRetry=true;throw ce;
+  }
+  if(action==="push"||action==="push-seed"){
+   outcome=action==="push-seed"?"pushed-seed":"pushed";
+   return syncPush(cloudTs);
+  }
+  if(action==="pull"){
+   outcome="pulled";
+   if(opts.forcePull){
+    return syncSaveLocalSnapshot().then(function(){
+     return syncApplyRemote(row,false)});
+   }
+   return syncApplyRemote(row,false);
+  }
+  if(action==="merge"){
    outcome="merged";
    return syncApplyRemote(row,true).then(function(){return syncPush(cloudTs)});
   }
-  var cloudChanged=cloudTs>base,localChanged=syncDirty();
-  if(!cloudChanged&&!localChanged){outcome="uptodate";return null}
-  if(cloudChanged&&!localChanged){
-   outcome="pulled";return syncApplyRemote(row,false)}
-  if(!cloudChanged&&localChanged){
-   outcome="pushed";return syncPush(cloudTs)}
-  /* 两边都改过：合并保留两边，再推回云端，不弹冲突窗也不丢数据 */
-  outcome="merged";
-  return syncApplyRemote(row,true).then(function(){return syncPush(cloudTs)});
+  outcome="uptodate";
+  syncMeta.lastSyncAt=Date.now();
+  syncMeta.lastError="";syncMeta.lastErrorAt=0;
+  syncPersistMeta();
+  return null;
  })
  .then(function(){
-  syncState="idle";syncError="";
-  if(outcome==="pulled")toast("已同步云端最新数据 ♡");
+  syncState="idle";syncError="";syncRetryCount=0;clearTimeout(syncRetryTimer);
+  if(outcome==="pulled"&&opts.forcePull)
+   toastUndo("已从云端拉取，本机旧数据已备份",function(){syncRestoreSnapshot()});
+  else if(outcome==="pulled")toast("已同步云端最新数据 ♡");
   else if(outcome==="merged")toast("两台设备的数据合并好了 ♡");
+  else if(outcome==="pushed-seed"&&(opts.manual||syncJustLoggedIn))
+   toast("云端还没有你的数据，已先把本机示例推上去；另一台有数据的话确认邮箱一致");
   else if(opts.manual)toast(outcome==="pushed"?"同步好了 ♡":"已经是最新了 ♡");
+  syncJustLoggedIn=false;
  })
  .catch(function(e){
   if(e&&e.syncAuth){syncClearSession(true);return}
   syncState="error";
-  syncError=e&&e.message?e.message:"网络不通";
-  if(opts.manual)toast("同步失败，稍后自动重试");
+  syncError=syncFriendlyError(e);
+  syncMeta.lastError=syncError;syncMeta.lastErrorAt=Date.now();
+  syncPersistMeta();
+  if(opts.manual)toast("同步失败："+syncError);
+  if(!(e&&e.syncNoRetry))scheduleSyncRetry();
  })
  .then(function(){
   syncBusy=false;paintSyncUI();
-  if(syncQueued){syncQueued=false;syncNow({reason:"queued"})}
+  if(syncQueued){var q=syncQueued;syncQueued=false;syncNow(q)}
   else if(syncLoggedIn()&&syncDirty()&&syncState==="idle")scheduleSync();
  });
 }
@@ -2708,7 +2987,7 @@ function syncLogout(){
  var token=syncSession&&syncSession.access_token;
  syncSession=null;syncPersistSession();
  syncState="idle";syncError="";syncUiMsg="";
- clearTimeout(syncTimer);
+ clearTimeout(syncTimer);clearTimeout(syncRetryTimer);syncRetryCount=0;
  if(token){
   fetch(SB_URL+"/auth/v1/logout",{method:"POST",
    headers:{apikey:SB_ANON,Authorization:"Bearer "+token}}).catch(function(){});
@@ -2724,11 +3003,21 @@ function initSync(){
  });
  window.addEventListener("focus",function(){syncNow({reason:"focus"})});
  window.addEventListener("online",function(){syncNow({reason:"online"})});
+ /* 页面开着时每 3 分钟查一次，另一台的改动不用切后台也能过来 */
+ setInterval(function(){
+  if(syncLoggedIn()&&!document.hidden)syncNow({reason:"focus"});
+ },180000);
  if(syncLoggedIn()){
-  /* 首屏先用本地数据渲染，云同步等空闲再跑，不抢带宽和主线程 */
-  var kick=function(){syncNow({reason:"init"})};
-  if(window.requestIdleCallback)requestIdleCallback(kick,{timeout:2500});
-  else setTimeout(kick,1500);
+  if(syncJustLoggedIn||!syncMeta.lastSyncAt||syncDirty()){
+   /* 刚登录/从没同步成功过：立刻同步，失败会自动重试，
+      不等空闲回调（弱机上 requestIdleCallback 可能迟迟不触发） */
+   setTimeout(function(){syncNow({reason:"login"})},300);
+  }else{
+   /* 首屏先用本地数据渲染，云同步等空闲再跑，不抢带宽和主线程 */
+   var kick=function(){syncNow({reason:"init"})};
+   if(window.requestIdleCallback)requestIdleCallback(kick,{timeout:2500});
+   else setTimeout(kick,1500);
+  }
  }
 }
 syncLoadLocal();
@@ -8174,6 +8463,8 @@ document.addEventListener("click",function(e){
  else if(act==="data-import"){$("#importpick").click()}
  else if(act==="sync-send")sendLoginLink();
  else if(act==="sync-now")syncNow({manual:true});
+ else if(act==="sync-pull")syncConfirmPull();
+ else if(act==="sync-restore")syncRestoreSnapshot();
  else if(act==="sync-logout")syncLogout();
  else if(act==="sync-connect-code")syncConnectCode(el);
  else if(act==="save-retry"){if(save()){hideSaveBanner();render()}}

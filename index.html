@@ -2196,7 +2196,31 @@ function syncWidgetHTML(){
  +'<p class="small mut" style="margin:9px 0 0;line-height:1.75">手机和电脑登录同一个邮箱，改动会自动同步；离线时先存本地，联网后补上。</p>'
  +'<div class="row" style="margin-top:13px"><button class="btn" id="sync-now-btn" data-act="sync-now">立即同步</button>'
  +'<button class="btn ghost" data-act="sync-logout">退出登录</button></div>'
+ +'<div style="margin-top:15px;padding-top:13px;border-top:1.5px dashed var(--border)">'
+ +'<div class="spread"><span style="font-size:14px;font-weight:700">连接剪辑趋势</span>'
+ +'<button class="btn ghost small" data-act="sync-connect-code">生成连接码</button></div>'
+ +'<p class="small mut" style="margin:7px 0 0;line-height:1.75">不用再发登录邮件：点「生成连接码」会自动复制，然后去剪辑趋势的「连接灵感库」面板里粘贴连接。连接码是你的私人钥匙，不要发给任何人，只粘贴到剪辑趋势空间。</p>'
+ +'<div id="sync-connect-out"></div></div>'
  +fileWarn+'</div>';
+}
+/* 连接码：把当前 session 的 refresh_token 编码成 NS1. + base64url，
+   供剪辑趋势空间粘贴换 session，免去邮件链接长按拷贝。
+   只在点击时生成、只进剪贴板（不在页面上显示整串），
+   不写入同步数据、不落盘、不打日志。 */
+function syncConnectCode(btn){
+ if(!syncLoggedIn()||!syncSession.refresh_token){
+  toast("先登录云同步，再生成连接码");return}
+ var code;
+ try{
+  code="NS1."+btoa(unescape(encodeURIComponent(syncSession.refresh_token)))
+   .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+ }catch(e){toast("连接码生成失败，再试一次");return}
+ var out=$("#sync-connect-out");
+ copyText(code,"连接码复制好了，去剪辑趋势粘贴连接 ♡",btn,function(ok){
+  if(out)out.innerHTML='<p class="small mut" style="margin:9px 0 0;line-height:1.7">'
+   +(ok?"连接码已复制（不在页面上显示）。现在去剪辑趋势「连接灵感库」面板粘贴连接，粘贴完就不用再留着它了。"
+       :"复制没成功，再点一次「生成连接码」试试。")+'</p>';
+ });
 }
 function syncErrMsg(res,data){
  if(res.status===429)return "发送太频繁，稍等一会儿";
@@ -7685,6 +7709,7 @@ document.addEventListener("click",function(e){
  else if(act==="sync-send")sendLoginLink();
  else if(act==="sync-now")syncNow({manual:true});
  else if(act==="sync-logout")syncLogout();
+ else if(act==="sync-connect-code")syncConnectCode(el);
  else if(act==="save-retry"){if(save()){hideSaveBanner();render()}}
  else if(act==="trash-autoclean"){
    S.settings.trashAutoClean=!S.settings.trashAutoClean;save();
